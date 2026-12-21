@@ -1,0 +1,316 @@
+:root {
+  font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+#root {
+  height: 100%;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--ui-text);
+}
+
+.app canvas {
+  display: block;
+}
+
+/* ---------- HUD ---------- */
+
+.hud-title {
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  z-index: 10;
+  pointer-events: none;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+  /* keep clear of the palette switcher column on the right */
+  max-width: calc(100% - 290px);
+}
+
+.hud-title h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.hud-title p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--ui-dim);
+  font-style: italic;
+}
+
+.hud-title .hud-hint {
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-style: normal;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- palette switcher ---------- */
+
+.switcher {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.switcher-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 13px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ui-text);
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-panel-border);
+  border-radius: 9px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+  text-align: left;
+}
+
+.switcher-btn:hover {
+  border-color: var(--ui-accent);
+}
+
+.switcher-btn.active {
+  color: var(--ui-accent);
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 12px -2px var(--ui-accent);
+}
+
+.switcher-btn:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.swatch {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.swatch[data-palette='moonlit'] {
+  background: linear-gradient(135deg, #0a1230 50%, #ff2e4d 50%);
+}
+
+.swatch[data-palette='sepia'] {
+  background: linear-gradient(135deg, #2e2113 50%, #d9a94e 50%);
+}
+
+.swatch[data-palette='mono'] {
+  background: linear-gradient(135deg, #111111 50%, #ff2b2b 50%);
+}
+
+.swatch[data-palette='blend-amber'] {
+  background: linear-gradient(135deg, #0b1029 50%, #ffc266 50%);
+}
+
+.swatch[data-palette='blend-sepiamoon'] {
+  background: linear-gradient(135deg, #121b3d 50%, #f4e7c6 50%);
+}
+
+.swatch[data-palette='blend-twilight'] {
+  background: linear-gradient(180deg, #0e1430 15%, #3a3043 55%, #5a4230 95%);
+}
+
+/* Palette select: only shown when the button column would cover the
+   scene/text box (narrow or short viewports) — see media query below. */
+.switcher-select-wrap {
+  display: none;
+}
+
+/* ---------- VN text box ---------- */
+
+.vn-box {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  bottom: 26px;
+  z-index: 10;
+  width: min(720px, 92vw);
+  padding: 22px 26px 30px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-accent-soft);
+  border-radius: 12px;
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+
+.vn-name {
+  position: absolute;
+  top: -15px;
+  left: 20px;
+  padding: 3px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--ui-accent);
+  background: var(--ui-tag-bg);
+  border: 1px solid var(--ui-accent);
+  border-radius: 7px;
+}
+
+.vn-text {
+  margin: 4px 0 0;
+  font-size: 18px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+.vn-next {
+  position: absolute;
+  right: 16px;
+  bottom: 8px;
+  font-size: 15px;
+  color: var(--ui-accent);
+  animation: vn-blink 1.1s steps(1) infinite;
+}
+
+@keyframes vn-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vn-next {
+    animation: none;
+  }
+
+  .switcher-btn {
+    transition: none;
+  }
+}
+
+/* ---------- mobile ---------- */
+
+/* Six buttons would cover the scene and the VN text box on narrow or short
+   screens, so collapse the switcher into a select there. */
+@media (max-width: 900px), (max-height: 540px) {
+  .switcher {
+    display: none;
+  }
+
+  .hud-title {
+    max-width: calc(100% - 180px);
+  }
+
+  .switcher-select-wrap {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    max-width: calc(100vw - 24px);
+  }
+
+  .switcher-select {
+    min-width: 0;
+    padding: 7px 9px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--ui-text);
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-panel-border);
+    border-radius: 8px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .switcher-select option {
+    color: #1a1a1a;
+    background: #f5f0e6;
+  }
+
+  .switcher-select:focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 520px) {
+  .hud-title {
+    top: 12px;
+    left: 14px;
+  }
+
+  .hud-title h1 {
+    font-size: 15px;
+  }
+
+  .hud-title p {
+    font-size: 12px;
+  }
+
+  .hud-title .hud-hint {
+    font-size: 11px;
+    margin-top: 6px;
+  }
+
+  .vn-box {
+    bottom: 14px;
+    width: 92vw;
+    padding: 18px 18px 26px;
+    border-radius: 10px;
+  }
+
+  .vn-name {
+    top: -13px;
+    left: 14px;
+    font-size: 13px;
+    padding: 2px 12px;
+  }
+
+  .vn-text {
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .vn-next {
+    right: 12px;
+    bottom: 6px;
+    font-size: 13px;
+  }
+}

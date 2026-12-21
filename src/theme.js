@@ -1,0 +1,252 @@
+// Colour mood board palettes. Every visible colour in the scene and UI
+// comes from here so switching is a single state change.
+//
+// Optional keys:
+// - skyGradient: [[offset, color], ...] vertical gradient painted as the scene
+//   background (takes precedence over the solid `sky`).
+// - moonHaloOpacity: opacity of the additive halo sphere (default 0.32).
+// Blend D/E/F colours are taken from mockups/build.mjs (keys 'blend-amber',
+// 'blend-sepiamoon', 'blend-twilight').
+
+export const MOON_POSITION = [-5, 5.2, -7.5]
+
+export const palettes = {
+  moonlit: {
+    id: 'moonlit',
+    // scene
+    sky: '#0a1230',
+    fog: '#0d1838',
+    ambient: '#31427a',
+    ambientIntensity: 0.55,
+    moon: '#e9edf7',
+    moonEmissive: 1.5,
+    moonHalo: null,
+    moonLight: '#aac4ff',
+    moonLightIntensity: 1.1,
+    ground: '#1b2547',
+    groundEdge: '#131c38',
+    house: '#16203c',
+    roof: '#0f1730',
+    door: '#0b1226',
+    windowGlow: '#ff2e4d',
+    windowGlowAlt: '#dfe8ff',
+    lampGlow: '#dce8ff',
+    lampLight: '#cfe0ff',
+    lampIntensity: 26,
+    wood: '#2a3352',
+    metal: '#3a4a75',
+    foliage: '#101a33',
+    bloomIntensity: 1.15,
+    // ui
+    cssVars: {
+      '--ui-accent': '#ff2e4d',
+      '--ui-accent-soft': 'rgba(255, 46, 77, 0.45)',
+      '--ui-text': '#e9edf7',
+      '--ui-dim': 'rgba(233, 237, 247, 0.6)',
+      '--ui-panel': 'rgba(10, 16, 38, 0.66)',
+      '--ui-panel-border': 'rgba(233, 237, 247, 0.22)',
+      '--ui-tag-bg': 'rgba(8, 13, 32, 0.92)',
+    },
+  },
+
+  sepia: {
+    id: 'sepia',
+    // scene
+    sky: '#241a10',
+    fog: '#2e2113',
+    ambient: '#6b4f2a',
+    ambientIntensity: 0.5,
+    moon: '#f2ddb0',
+    moonEmissive: 1.25,
+    moonHalo: null,
+    moonLight: '#ffdf9e',
+    moonLightIntensity: 0.95,
+    ground: '#4a3520',
+    groundEdge: '#382815',
+    house: '#38271a',
+    roof: '#2a1d12',
+    door: '#1f150c',
+    windowGlow: '#ffc46b',
+    windowGlowAlt: '#ffc46b',
+    lampGlow: '#ffcf87',
+    lampLight: '#ffb347',
+    lampIntensity: 34,
+    wood: '#5a4126',
+    metal: '#6b5836',
+    foliage: '#2c1f10',
+    bloomIntensity: 1.05,
+    // ui
+    cssVars: {
+      '--ui-accent': '#d9a94e',
+      '--ui-accent-soft': 'rgba(217, 169, 78, 0.45)',
+      '--ui-text': '#f3e6c8',
+      '--ui-dim': 'rgba(243, 230, 200, 0.6)',
+      '--ui-panel': 'rgba(30, 20, 10, 0.72)',
+      '--ui-panel-border': 'rgba(243, 230, 200, 0.25)',
+      '--ui-tag-bg': 'rgba(24, 16, 8, 0.92)',
+    },
+  },
+
+  mono: {
+    id: 'mono',
+    // scene
+    sky: '#050505',
+    fog: '#0c0c0c',
+    ambient: '#3a3a3a',
+    ambientIntensity: 0.6,
+    moon: '#ffffff',
+    moonEmissive: 1.7,
+    moonHalo: '#ff1f1f',
+    moonLight: '#cfcfcf',
+    moonLightIntensity: 1.0,
+    ground: '#1a1a1a',
+    groundEdge: '#101010',
+    house: '#121212',
+    roof: '#0d0d0d',
+    door: '#080808',
+    windowGlow: '#f2f2f2',
+    windowGlowAlt: '#f2f2f2',
+    lampGlow: '#ffffff',
+    lampLight: '#e8e8e8',
+    lampIntensity: 24,
+    wood: '#2e2e2e',
+    metal: '#4a4a4a',
+    foliage: '#0e0e0e',
+    bloomIntensity: 1.2,
+    // ui
+    cssVars: {
+      '--ui-accent': '#ff2b2b',
+      '--ui-accent-soft': 'rgba(255, 43, 43, 0.45)',
+      '--ui-text': '#f0f0f0',
+      '--ui-dim': 'rgba(240, 240, 240, 0.55)',
+      '--ui-panel': 'rgba(12, 12, 12, 0.72)',
+      '--ui-panel-border': 'rgba(240, 240, 240, 0.22)',
+      '--ui-tag-bg': 'rgba(8, 8, 8, 0.92)',
+    },
+  },
+
+  // Blend D — blue night + amber glow, no crimson (mockups 'blend-amber')
+  'blend-amber': {
+    id: 'blend-amber',
+    // scene
+    sky: '#0B1029',
+    fog: '#0a0f26',
+    ambient: '#2a3a6e',
+    ambientIntensity: 0.55,
+    moon: '#F1F3FA',
+    moonEmissive: 1.5,
+    moonHalo: null,
+    moonLight: '#aac4ff',
+    moonLightIntensity: 1.1,
+    ground: '#26305e',
+    groundEdge: '#161d40',
+    house: '#2a3566',
+    roof: '#141c42',
+    door: '#0a0f26',
+    windowGlow: '#FFC266',
+    windowGlowAlt: '#FFD08A',
+    lampGlow: '#FFD08A',
+    lampLight: '#FFC266',
+    lampIntensity: 30,
+    wood: '#2e3a63',
+    metal: '#4a5a8a',
+    foliage: '#0e1730',
+    bloomIntensity: 1.1,
+    // ui
+    cssVars: {
+      '--ui-accent': '#C79A3E',
+      '--ui-accent-soft': 'rgba(199, 154, 62, 0.45)',
+      '--ui-text': '#EEF1F7',
+      '--ui-dim': 'rgba(169, 178, 207, 0.85)',
+      '--ui-panel': 'rgba(10, 14, 38, 0.88)',
+      '--ui-panel-border': 'rgba(238, 241, 247, 0.22)',
+      '--ui-tag-bg': 'rgba(14, 20, 48, 0.92)',
+    },
+  },
+
+  // Blend E — blue night + parchment sepia moon (mockups 'blend-sepiamoon')
+  'blend-sepiamoon': {
+    id: 'blend-sepiamoon',
+    // scene
+    sky: '#121b3d',
+    fog: '#0b0f22',
+    ambient: '#3a4066',
+    ambientIntensity: 0.55,
+    moon: '#F4E7C6',
+    moonEmissive: 1.35,
+    moonHalo: '#E0C48A',
+    moonHaloOpacity: 0.22,
+    moonLight: '#f0e2c0',
+    moonLightIntensity: 1.0,
+    ground: '#2e3150',
+    groundEdge: '#1a1c33',
+    house: '#363a55',
+    roof: '#181a2e',
+    door: '#0d0f1e',
+    windowGlow: '#FFC266',
+    windowGlowAlt: '#FFD08A',
+    lampGlow: '#FFD08A',
+    lampLight: '#FFC266',
+    lampIntensity: 30,
+    wood: '#3d4162',
+    metal: '#565b7d',
+    foliage: '#141830',
+    bloomIntensity: 1.1,
+    // ui
+    cssVars: {
+      '--ui-accent': '#E0B464',
+      '--ui-accent-soft': 'rgba(224, 180, 100, 0.45)',
+      '--ui-text': '#F4E7C6',
+      '--ui-dim': 'rgba(194, 174, 136, 0.85)',
+      '--ui-panel': 'rgba(36, 26, 18, 0.9)',
+      '--ui-panel-border': 'rgba(244, 231, 198, 0.25)',
+      '--ui-tag-bg': 'rgba(20, 26, 51, 0.92)',
+    },
+  },
+
+  // Blend F — twilight fade: indigo sky into a sepia horizon (mockups 'blend-twilight')
+  'blend-twilight': {
+    id: 'blend-twilight',
+    // scene
+    skyGradient: [
+      [0, '#0E1430'],
+      [0.35, '#1c2147'],
+      [0.62, '#3a3043'],
+      [0.85, '#5A4230'],
+      [1, '#5A4230'],
+    ],
+    sky: '#1c2147', // fallback solid if the gradient cannot render
+    fog: '#5A4230', // fog matches the horizon colour
+    ambient: '#54465e',
+    ambientIntensity: 0.5,
+    moon: '#F1F3FA',
+    moonEmissive: 1.5,
+    moonHalo: null,
+    moonLight: '#d8d4e8',
+    moonLightIntensity: 1.0,
+    ground: '#3b3242',
+    groundEdge: '#221c26',
+    house: '#4a3c3a', // warm walls
+    roof: '#1f1c2c',
+    door: '#14101c',
+    windowGlow: '#FFC266',
+    windowGlowAlt: '#FFD08A',
+    lampGlow: '#FFD08A',
+    lampLight: '#FFC266',
+    lampIntensity: 32,
+    wood: '#5a4638',
+    metal: '#6b5d4f',
+    foliage: '#241d2e',
+    bloomIntensity: 1.05,
+    // ui
+    cssVars: {
+      '--ui-accent': '#C79A3E',
+      '--ui-accent-soft': 'rgba(199, 154, 62, 0.45)',
+      '--ui-text': '#EFE3C8',
+      '--ui-dim': 'rgba(185, 169, 142, 0.85)',
+      '--ui-panel': 'rgba(22, 18, 30, 0.9)',
+      '--ui-panel-border': 'rgba(239, 227, 200, 0.25)',
+      '--ui-tag-bg': 'rgba(22, 18, 32, 0.92)',
+    },
+  },
+}

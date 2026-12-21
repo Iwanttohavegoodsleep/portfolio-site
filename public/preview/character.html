@@ -1,0 +1,140 @@
+<!doctype html>
+<!-- Dev-only character preview. Remove before deploying (see skills/deploy). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Character preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:linear-gradient(#0E1430 0%,#1C2147 40%,#3A3043 72%,#5A4230 100%);color:#EFE3C8;font-family:'Zen Kaku Gothic New',sans-serif;overflow:hidden}
+  canvas{display:block}
+  .ui{position:fixed;left:24px;top:20px}
+  h1{font:800 28px 'Shippori Mincho',serif;margin:0 0 4px}
+  p{margin:0 0 12px;color:#B9A98E;font-size:14px}
+  .poses{display:flex;gap:8px;flex-wrap:wrap}
+  button{font:500 14px 'Zen Kaku Gothic New';color:#EFE3C8;background:rgba(22,18,30,.9);border:1px solid #C79A3E;padding:6px 14px;border-radius:2px;cursor:pointer}
+  button.on{background:#C79A3E;color:#161220}
+  #status{position:fixed;left:24px;bottom:18px;font-size:13px;color:#B9A98E}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3/lib/three-vrm.module.min.js"
+} }
+</script>
+</head>
+<body>
+<div class="ui">
+  <h1>Character preview</h1>
+  <p>Drag to rotate, scroll to zoom. Try the poses she'd use around the street.</p>
+  <div class="poses">
+    <button data-pose="stand" class="on">Standing</button>
+    <button data-pose="sit">Sitting on the bench</button>
+    <button data-pose="perch">Sitting on the fence</button>
+    <button data-pose="lean">Leaning, hands behind back</button>
+  </div>
+</div>
+<div id="status">Loading model (about 19 MB)…</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 50);
+camera.position.set(1.2, 1.3, 3.8);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.95, 0); controls.enableDamping = true; controls.update();
+
+scene.add(new THREE.AmbientLight(0xb9a9e0, 0.9));
+const moon = new THREE.DirectionalLight(0xeef1f7, 1.6); moon.position.set(-1.5, 2.5, 2); scene.add(moon);
+const lamp = new THREE.PointLight(0xffd08a, 6, 6); lamp.position.set(1.2, 1.6, 1.2); scene.add(lamp);
+
+// simple props so the poses make sense
+const propMat = new THREE.MeshToonMaterial({ color: 0x372c2b });
+const ground = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.06, 48), new THREE.MeshToonMaterial({ color: 0x3b3242 }));
+ground.position.y = -0.03; scene.add(ground);
+const bench = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.06, 0.4), propMat); bench.position.set(0, 0.42, -0.05);
+const fence = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.06, 0.12), propMat); fence.position.set(0, 0.9, -0.05);
+scene.add(bench, fence);
+
+let vrm = null, pose = 'stand', t = 0;
+const status = document.getElementById('status');
+const loader = new GLTFLoader();
+loader.register((p) => new VRMLoaderPlugin(p));
+loader.load('/models/character.vrm', (gltf) => {
+  vrm = gltf.userData.vrm;
+  VRMUtils.removeUnnecessaryVertices(gltf.scene);
+  VRMUtils.rotateVRM0(vrm);
+  scene.add(vrm.scene);
+  status.textContent = 'Loaded. Model by a VRoid Hub creator (no credit required).';
+  window.__ready = true;
+}, (e) => { if (e.total) status.textContent = `Loading model… ${Math.round(e.loaded / e.total * 100)}%`; },
+(err) => { status.textContent = 'Failed to load: ' + err.message; window.__error = err.message; });
+
+const R = (name, x = 0, y = 0, z = 0) => { const b = vrm.humanoid.getNormalizedBoneNode(name); if (b) b.rotation.set(x, y, z); };
+function applyPose(time) {
+  vrm.humanoid.resetNormalizedPose();
+  vrm.scene.position.set(0, 0, 0);
+  const sway = Math.sin(time * 1.3) * 0.03;
+  const tilt = 0.12 + Math.sin(time * 0.7) * 0.05; // cat-like head tilt
+  R('head', 0.05, 0, tilt);
+  if (pose === 'stand') {
+    R('leftUpperArm', 0, 0, 1.2); R('rightUpperArm', 0, 0, -1.2);
+    R('spine', 0, 0, sway);
+  } else if (pose === 'lean') {
+    R('leftUpperArm', 0.5, 0, 1.25); R('rightUpperArm', 0.5, 0, -1.25);
+    R('leftLowerArm', 0, 1.2, 0); R('rightLowerArm', 0, -1.2, 0);
+    R('hips', 0, 0, 0.06); R('spine', -0.05, 0, sway);
+    R('leftUpperLeg', 0, 0, -0.04); R('rightUpperLeg', 0.15, 0, 0.1); R('rightLowerLeg', -0.25, 0, 0);
+  } else if (pose === 'sit') {
+    vrm.scene.position.y = -0.38; vrm.scene.position.z = -0.05;
+    R('leftUpperLeg', -1.5, 0, 0.05); R('rightUpperLeg', -1.5, 0, -0.05);
+    const swing = Math.sin(time * 2.2) * 0.25;
+    R('leftLowerLeg', 1.4 + swing, 0, 0); R('rightLowerLeg', 1.4 - swing, 0, 0);
+    R('leftUpperArm', 0, 0, 1.3); R('rightUpperArm', 0, 0, -1.3);
+    R('leftLowerArm', 0, 0.4, 0); R('rightLowerArm', 0, -0.4, 0);
+  } else if (pose === 'perch') {
+    vrm.scene.position.y = 0.1; vrm.scene.position.z = -0.05;
+    R('leftUpperLeg', -1.5, 0, 0.12); R('rightUpperLeg', -1.5, 0, -0.12);
+    const swing = Math.sin(time * 2.6) * 0.35;
+    R('leftLowerLeg', 1.3 + swing, 0, 0); R('rightLowerLeg', 1.3 - swing, 0, 0);
+    R('spine', 0.12, 0, sway); R('leftUpperArm', 0, 0, 1.3); R('rightUpperArm', 0, 0, -1.3);
+    R('leftLowerArm', 0, 0.4, 0); R('rightLowerArm', 0, -0.4, 0);
+    R('head', 0.1, 0, 0.22 + Math.sin(time * 0.7) * 0.06);
+  }
+  if (!window.__noProps) { bench.visible = pose === 'sit'; fence.visible = pose === 'perch'; }
+  // blink every ~4s
+  const ph = time % 4;
+  vrm.expressionManager?.setValue('blink', ph < 0.12 ? Math.sin(ph / 0.12 * Math.PI) : 0);
+}
+
+document.querySelectorAll('button').forEach((b) => b.onclick = () => {
+  pose = b.dataset.pose;
+  document.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+});
+window.__setPose = (p) => { pose = p; };
+window.__cutout = (az = 0.35) => { ground.visible = false; bench.visible = false; fence.visible = false; window.__noProps = true;
+  document.querySelector('.ui').style.display = 'none'; document.getElementById('status').style.display = 'none';
+  document.documentElement.style.background = 'transparent'; document.body.style.background = 'transparent';
+  camera.position.set(Math.sin(az) * 3.4, 1.05, Math.cos(az) * 3.4); controls.target.set(0, 0.85, 0); controls.update(); };
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta(); t += dt;
+  if (vrm) { applyPose(t); vrm.update(dt); }
+  controls.update();
+  renderer.render(scene, camera);
+});
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+</script>
+</body>
+</html>

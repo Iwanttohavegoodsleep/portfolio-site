@@ -34,12 +34,13 @@ BUILDER (Mistral Vibe) ──build──► EVALUATOR (Antigravity, Gemini Hydro
 - Vite + React (JavaScript), npm
 - `three`, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`
 - `motion` (framer-motion) for UI animation
-- CC0 assets only (Kenney, Poly Pizza, or simple primitives). Put assets in `public/`.
+- Assets: CC0 models from Quaternius / Poly Haven (no blocky Kenney-style packs), the VRoid character in `public/models/`, Mixamo/VRoid animations in `public/animations/`. Record every source in `public/CREDITS.md`.
 - All site text lives in `src/content.json`. Components read from it; no copy hardcoded in components.
 
 ## Site map
-Scene object → section: house window = About, desk/bench = Projects, signboard = Skills,
-school gate = Education, lamp post = Contact.
+Setting: Tsukimidai station by a river (see `docs/specs/2026-12-21-station-setting-design.md`).
+Scene object → section: name board = About, shelter = Projects, timetable = Education,
+vending machine = GitHub, phone = Contact, lamp post = Skills.
 These are always visible: **[Resume PDF]** (`public/resume.pdf`) and **[Plain view]** (simple readable HTML
 page of the same content, for slow devices and recruiters).
 
@@ -49,7 +50,8 @@ page of the same content, for slow devices and recruiters).
 - Performance: keep the scene smooth on a mid-range laptop. Cap DPR at 2 and keep the poly count low.
 - Must work on mobile (touch to rotate, tap to open, text box readable).
 - No console errors. `npm run build` must succeed.
-- Project skills live in `skills/`. Read the relevant `SKILL.md` before working on that area.
+- Project skills live in `skills/` (index: `skills/README.md`). Read the relevant `SKILL.md` before
+  working on that area. The evaluator always reads `visual-eval`, `moonlit-style-guide` and `accessibility`.
 
 ## Commands
 - `npm run dev`: local dev server (Vite, default http://localhost:5173)
