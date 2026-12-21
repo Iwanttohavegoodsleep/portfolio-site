@@ -5,34 +5,43 @@ description: Visual identity for the site. Palette, fonts, lighting and mood rul
 
 # Moonlit style guide
 
-> **Chosen palette: "Twilight fade" (Blend F)**, picked by the user on 2026-12-21.
-> Reference mockup: `mockups/palette-blend-twilight.html`.
+> **Chosen palette: "Midnight blue"**, picked by the user on 2026-12-21 as "Twilight fade"
+> and revised to full midnight in phase 2a step A (the twilight version read as dusk).
+> Reference mockup: `mockups/station.html`.
 
 ## Mood
-- Quiet, late night, a little lonely, beautiful. A huge pale moon is the main light and focal point.
-- Restraint: mostly dark tones, one accent colour used sparingly (selected item, ▼ indicator, links).
+- Quiet, midnight, a little lonely, beautiful. A huge pale moon is the main light and focal point.
+- Restraint: mostly dark blue tones, one accent colour used sparingly (selected item, ▼ indicator, links).
 - Original work only. No characters, logos, art, music or text from any existing visual novel.
 
-## Palette: Twilight fade
-Deep blue night at the top fading into a warm sepia horizon. Warm amber light, silver moon, gold accent.
-**No crimson or red anywhere** (the user dislikes it).
+## Palette: Midnight blue
+Near-black navy at the top fading into a moonlit blue haze at the horizon, dark navy below.
+Cool silver-blue moonlight; warm amber lamps, lit windows, the vending machine glow and the gold
+safety line are small warm accents against the blue night.
+**No crimson or red anywhere** (the user dislikes it). **No gold, amber, sepia or brown in the sky
+or background** — blues and silvers only there.
 
 | Role | Name | Hex |
 |------|------|-----|
-| Sky top | Night indigo | `#0E1430` |
-| Sky band 2 | Deep dusk | `#1C2147` |
-| Sky band 3 | Violet dusk | `#3A3043` |
-| Sky horizon / fog | Sepia horizon | `#5A4230` |
-| Distant silhouettes | Burnt umber | `#20180F` |
-| Ink (outlines) | Ink | `#0C0A10` |
+| Sky top | Near-black navy | `#070A1A` |
+| Sky band 2 | Deep blue | `#121A3A` |
+| Sky band 3 | Night blue | `#1B2A4E` |
+| Sky horizon / fog | Moonlit haze | `#2A3A66` |
+| Sky below horizon | Dark navy | `#0A0E1F` |
+| Distant silhouettes | Dark navy | `#151C36` |
+| Ink (outlines) | Ink | `#0A0C14` |
 | Moon | Moon silver | `#F1F3FA` |
-| Moon halo | Old parchment glow | `#D9C49A` |
-| Stars | Star white | `#E8E4F2` |
-| Walls / wall shade | Warm stone | `#4A3C3A` / `#372C2B` |
-| Roofs | Night roof | `#1F1C2C` |
-| Ground slab / front | Dusk ground | `#3B3242` / `#221C26` |
-| Windows | Lamp amber | `#FFC266` |
+| Moon halo | Silver-blue glow | `#A9BEE8` |
+| Stars | Star white | `#E8ECF6` |
+| Cel clouds | Cloud blue | `#4A5D8C` |
+| Walls / wall shade | Cool stone | `#3D4360` / `#2C3149` |
+| Roofs | Night roof | `#1B2038` |
+| Ground slab / front | Moonlit ground | `#2E3350` / `#171C30` |
+| Windows (lit) | Lamp amber | `#FFC266` |
+| Windows (dark) | Dark window | `#141A2E` |
 | Lamp light | Soft amber | `#FFD08A` |
+| River water / sheen | Deep water blue | `#1A2750` / `#2E4270` |
+| River mist | Mist blue | `#8FA3C8` |
 | UI accent (only accent) | Old gold | `#C79A3E` |
 | UI panel | Night plum glass | `rgba(22,18,30,0.90)` |
 | UI text | Parchment | `#EFE3C8` |
@@ -45,7 +54,7 @@ The sky is stepped (cel-style bands, top to horizon), not a smooth gradient.
 ## Typography
 - Text box, headings, name: **Shippori Mincho** (400/600/800). Small UI labels and the plain view body:
   **Zen Kaku Gothic New** (400/500). No other families.
-- Name is set vertically (`writing-mode: vertical-rl`) at the top-left, as in the mockups.
+- Name is set horizontally at the top-left in readable text (Shippori Mincho), as in the reference.
 - Body text in the box: at least 18px on desktop and 16px on mobile, line-height 1.6 or more.
 
 ## Render style
@@ -55,7 +64,7 @@ outlines, flat painted shadows, glowing moon and windows. Never blocky voxel or 
 ## Lighting (3D)
 - Moonlight: a cool directional light from the moon's direction, plus a soft low ambient light.
 - Warm point lights in lamps and windows for contrast. Bloom only on emissive things (moon, lamps, windows).
-- Fog fades the diorama edges into the sepia horizon colour `#5A4230`.
+- Fog fades the diorama edges into the moonlit horizon blue `#2A3A66`.
 
 ## UI
 - Text box: semi-transparent dark panel, thin 1px accent border or inner line, small name-tag tab,

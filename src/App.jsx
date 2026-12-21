@@ -1,69 +1,83 @@
-import { useEffect, useState } from 'react'
-import { Canvas, useThree } from '@react-three/fiber'
-import { OrbitControls, Stars } from '@react-three/drei'
+import { Suspense, useEffect, useState } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { OrbitControls } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
-import * as THREE from 'three'
-import { palettes, MOON_POSITION } from './theme'
+import { palette, MOON_POSITION } from './theme'
 import content from './content.json'
-import Diorama from './components/Diorama'
-import PaletteSwitcher from './components/PaletteSwitcher'
+import Sky from './components/scene/Sky'
+import Scenery from './components/scene/Scenery'
+import Station from './components/scene/Station'
+import { TownFx } from './components/scene/Town'
+import { RiverFx } from './components/scene/River'
+import Atmosphere from './components/scene/Atmosphere'
+import Cat from './components/scene/Cat'
+import Character from './components/scene/Character'
 import VNTextBox from './components/VNTextBox'
 
-// Vertical gradient sky for palettes with `skyGradient` (e.g. Blend F
-// twilight): painted into a small canvas texture and set as the scene
-// background. sRGB textures render unlit, so the hex colours show exactly.
-function GradientBackground({ stops }) {
-  const scene = useThree((state) => state.scene)
+// Camera framing: pull back on narrow/portrait screens so the station and
+// the bridge both stay in frame (horizontal FOV shrinks with aspect).
+const TARGET = [-0.3, 1.2, 0]
+const OFFSET = [6.0, 3.8, 12.5] // direction from target; low angle like the reference
+const OFFSET_LEN = Math.hypot(...OFFSET)
+const AZIMUTH0 = Math.atan2(OFFSET[0], OFFSET[2])
 
+// Dev-only: exposes per-frame draw calls/triangles for `npm run check`.
+// Runs at useFrame priority 0, before the EffectComposer's render, so it reads
+// the totals of the previous frame (all passes) and then resets them.
+function PerfProbe() {
+  const gl = useThree((s) => s.gl)
   useEffect(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = 8
-    canvas.height = 512
-    const ctx = canvas.getContext('2d')
-    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height)
-    for (const [offset, color] of stops) gradient.addColorStop(offset, color)
-    ctx.fillStyle = gradient
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    const texture = new THREE.CanvasTexture(canvas)
-    texture.colorSpace = THREE.SRGBColorSpace
-    scene.background = texture
-    return () => {
-      texture.dispose()
-      if (scene.background === texture) scene.background = null
-    }
-  }, [scene, stops])
-
+    gl.info.autoReset = false
+    return () => { gl.info.autoReset = true }
+  }, [gl])
+  useFrame((state) => {
+    window.__r3f = state // dev-only: lets check scripts drive the camera
+    const { calls, triangles } = gl.info.render
+    window.__perf = { calls, triangles, t: performance.now() }
+    gl.info.reset()
+  })
   return null
 }
 
-export default function App() {
-  const [paletteId, setPaletteId] = useState(
-    content.meta.defaultPalette ?? content.palettes[0].id,
-  )
-  const palette = palettes[paletteId]
+function useViewport() {
+  const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
+  useEffect(() => {
+    const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight })
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  return vp
+}
 
-  // Pull the camera back on narrow/portrait screens so the whole
-  // diorama stays in frame (horizontal FOV shrinks with aspect).
-  const aspect = window.innerWidth / window.innerHeight
-  const camScale = aspect < 0.75 ? 1.7 : aspect < 1 ? 1.25 : 1
-  const camFov = aspect < 0.75 ? 50 : 40
-  const camPosition = [7.5 * camScale, 5.2 * camScale, 9.5 * camScale]
+export default function App() {
+  const { w, h } = useViewport()
+  const aspect = w / h
+  const fov = aspect < 0.75 ? 50 : 42
+  // world units of half-width to keep in frame (wider on portrait so the
+  // whole truss bridge and right bank stay inside a 390x844 frame)
+  const halfWidth = aspect < 0.75 ? 8.4 : 9.6
+  const dist = Math.max(13, halfWidth / (Math.tan((fov / 2) * (Math.PI / 180)) * aspect))
+  const scale = dist / OFFSET_LEN
+  const camPosition = TARGET.map((t, i) => t + OFFSET[i] * scale)
+
+  // fog scales with camera distance so the diorama edges always fade into
+  // the horizon blue without swallowing the scene on mobile
+  const fogNear = dist * 1.15
+  const fogFar = dist * 3.0
+
+  // dev-only ?nogirl URL param: hides the girl so her cost can be measured
+  const showGirl = !(import.meta.env.DEV && new URLSearchParams(window.location.search).has('nogirl'))
 
   return (
     <div className="app" style={palette.cssVars}>
       <Canvas
         aria-hidden="true"
         dpr={[1, 2]}
-        camera={{ position: camPosition, fov: camFov }}
+        camera={{ position: camPosition, fov, near: 0.1, far: 300 }}
         gl={{ antialias: true }}
         style={{ touchAction: 'none' }}
       >
-        {palette.skyGradient ? (
-          <GradientBackground stops={palette.skyGradient} />
-        ) : (
-          <color attach="background" args={[palette.sky]} />
-        )}
-        <fog attach="fog" args={[palette.fog, 10, 26]} />
+        <fog attach="fog" args={[palette.fog, fogNear, fogFar]} />
 
         <ambientLight color={palette.ambient} intensity={palette.ambientIntensity} />
         <directionalLight
@@ -72,53 +86,61 @@ export default function App() {
           intensity={palette.moonLightIntensity}
         />
 
-        <Diorama palette={palette} />
+        <Suspense fallback={null}>
+          <Sky />
+          <Scenery />
+          <Station />
+          <TownFx />
+          <RiverFx />
+          <Atmosphere />
+          <Cat />
+        </Suspense>
 
-        <Stars
-          radius={45}
-          depth={25}
-          count={1400}
-          factor={2.4}
-          saturation={0}
-          fade
-          speed={0.5}
-        />
+        {/* her own Suspense boundary: the scene stays visible while the
+            19 MB VRM + clip load (a shared boundary would blank the scene) */}
+        {showGirl && (
+          <Suspense fallback={null}>
+            <Character />
+          </Suspense>
+        )}
 
         <EffectComposer>
           <Bloom
             intensity={palette.bloomIntensity}
-            luminanceThreshold={0.22}
+            luminanceThreshold={0.55}
             luminanceSmoothing={0.2}
             mipmapBlur
-            radius={0.72}
+            radius={0.4}
           />
           <Vignette offset={0.22} darkness={0.55} />
         </EffectComposer>
+
+        {import.meta.env.DEV && <PerfProbe />}
 
         <OrbitControls
           makeDefault
           enablePan={false}
           enableDamping
           dampingFactor={0.08}
-          minDistance={6}
-          maxDistance={30}
-          minPolarAngle={0.55}
+          target={TARGET}
+          minDistance={dist * 0.5}
+          maxDistance={dist * 1.7}
+          minPolarAngle={0.8}
           maxPolarAngle={1.45}
-          target={[0, 0.9, 0]}
+          minAzimuthAngle={AZIMUTH0 - Math.PI / 4}
+          maxAzimuthAngle={AZIMUTH0 + Math.PI / 4}
         />
       </Canvas>
 
       <header className="hud-title">
         <h1>{content.meta.title}</h1>
-        <p>{content.meta.subtitle}</p>
-        <p className="hud-hint">{content.hint}</p>
+        <p className="hud-subtitle">{content.meta.subtitle}</p>
       </header>
 
-      <PaletteSwitcher
-        palettes={content.palettes}
-        activeId={paletteId}
-        onSelect={setPaletteId}
-      />
+      <nav className="hud-links" aria-label="Site links">
+        <a href={content.links.resumeHref}>{content.links.resumeLabel}</a>
+        <a href={content.links.plainHref}>{content.links.plainLabel}</a>
+      </nav>
 
       <VNTextBox vn={content.vn} />
     </div>

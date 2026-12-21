@@ -15,18 +15,19 @@ or CC0.
 ```
 USER ─ checks the live site, approves phases
   ▲
-ORCHESTRATOR (Claude) ─ writes task specs, runs the loop, opens the live site for the user
-  │ spec                         ▲ PASS / FAIL report
-  ▼                              │
-BUILDER (Mistral Vibe) ──build──► EVALUATOR (Antigravity, Gemini Hydrogen)
-        ◄──── FAIL + fix list ───
+ORCHESTRATOR (Claude) ─ writes task specs, relays every message, opens the live site for the user
+  │ spec / fix list        ▲ report            │ "evaluate"        ▲ PASS / FAIL
+  ▼                        │                   ▼                   │
+BUILDER (Mistral Vibe) ────┘           EVALUATOR (Antigravity) ────┘
 ```
+Workers don't message each other: the orchestrator relays builder → evaluator → builder (fixes)
+automatically, without stopping for the user between rounds.
 
 - **Builder**: implements the task spec. Writes code only inside this repo. Doesn't commit or push.
   When done, reports: what changed, how to run it, and any known gaps.
-- **Evaluator**: doesn't write feature code. Runs `npm install` (if needed), `npm run build`,
-  and `npm run dev`. Opens the site, screenshots desktop (1440×900) and mobile (390×844), checks the
-  browser console, and checks every item in the spec's acceptance list.
+- **Evaluator**: doesn't write feature code. Runs `npm run build`, its own dev server on :5174,
+  `npm run check` (screenshots, console, real-GPU FPS/draw calls/triangles) and a look in the user's
+  Orca browser, then checks every item in the spec's acceptance list (procedure: `skills/visual-eval`).
   Reports `PASS` or `FAIL` with a numbered fix list. Saves screenshots to `.eval/` (gitignored).
 - **Orchestrator**: max 3 builder↔evaluator rounds per phase, then steps in itself.
 
@@ -34,7 +35,7 @@ BUILDER (Mistral Vibe) ──build──► EVALUATOR (Antigravity, Gemini Hydro
 - Vite + React (JavaScript), npm
 - `three`, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`
 - `motion` (framer-motion) for UI animation
-- Assets: CC0 models from Quaternius / Poly Haven (no blocky Kenney-style packs), the VRoid character in `public/models/`, Mixamo/VRoid animations in `public/animations/`. Record every source in `public/CREDITS.md`.
+- Assets: CC0 models from Quaternius / Poly Haven (no blocky Kenney-style packs), the VRoid character in `public/models/`, Mixamo animations in `public/animations/` (no VRoid VRMA pack). Record every source in `public/CREDITS.md`.
 - All site text lives in `src/content.json`. Components read from it; no copy hardcoded in components.
 
 ## Site map
@@ -47,7 +48,8 @@ page of the same content, for slow devices and recruiters).
 ## Rules
 - No `git commit` / `git push`. The orchestrator commits after the user approves.
 - Keep it simple: no extra frameworks, state libraries or backends unless the spec asks.
-- Performance: keep the scene smooth on a mid-range laptop. Cap DPR at 2 and keep the poly count low.
+- Performance: must run smoothly on phones. Limits checked by `npm run check`: ≤ 150 draw calls, ≤ 100k
+  triangles, desktop ≥ 50 fps, slow-phone pass ≥ 30 fps. Use instancing/merging for repeated objects. Cap DPR at 2.
 - Must work on mobile (touch to rotate, tap to open, text box readable).
 - No console errors. `npm run build` must succeed.
 - Project skills live in `skills/` (index: `skills/README.md`). Read the relevant `SKILL.md` before
@@ -56,3 +58,4 @@ page of the same content, for slow devices and recruiters).
 ## Commands
 - `npm run dev`: local dev server (Vite, default http://localhost:5173)
 - `npm run build`: production build into `dist/`
+- `npm run check -- --url <url> --name <phase>`: screenshots + console + performance (needs a dev server)

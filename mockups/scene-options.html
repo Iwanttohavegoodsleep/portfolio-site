@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scene options: A polished stage vs B diorama</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #070A1A; overflow: hidden; font-family: Georgia, serif; color: #E8ECF6; }
+  canvas { display: block; }
+  #ui { position: fixed; top: 14px; left: 16px; right: 16px; display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; pointer-events: none; }
+  #ui button { pointer-events: auto; font: 15px Georgia, serif; color: #E8ECF6; background: #121A3Acc; border: 1px solid #C79A3E;
+    border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+  #ui button.on { background: #C79A3E; color: #0A0C14; }
+  #note { flex-basis: 100%; font-size: 15px; line-height: 1.45; max-width: 640px; background: #0A0E1Fcc; padding: 8px 12px;
+    border-left: 3px solid #C79A3E; }
+  #tag { position: fixed; bottom: 14px; left: 16px; font-size: 13px; opacity: .7; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="ui">
+  <button id="bA">A · polished stage</button>
+  <button id="bB">B · diorama on a base</button>
+  <div id="note"></div>
+</div>
+<div id="tag">Mockup (rough blockout, not the final look). Drag to rotate, scroll to zoom.</div>
+<script type="module">
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+
+const P = {
+  ink: '#0A0C14', ground: '#2E3350', groundEdge: '#171C30', ballast: '#1A1E33', wall: '#3D4360', wallShade: '#2C3149',
+  roof: '#1B2038', wood: '#4C4658', metal: '#5A6178', foliage: '#1E2A3C', foliage2: '#26364A', silhouette: '#151C36',
+  water: '#1A2750', waterLight: '#2E4270', glow: '#FFC266', lamp: '#FFD08A', accent: '#C79A3E', cream: '#B9B2A2',
+  phone: '#3D5A4A', moon: '#F1F3FA', halo: '#A9BEE8', rock1: '#232A45', rock2: '#1A2038', rock3: '#121729', grass: '#2C3D45',
+}
+const params = new URLSearchParams(location.search)
+let variant = params.get('v') === 'a' ? 'a' : 'b'
+
+// ---------- renderer ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+renderer.setSize(innerWidth, innerHeight)
+document.body.appendChild(renderer.domElement)
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 400)
+const controls = new OrbitControls(camera, renderer.domElement)
+controls.enableDamping = true
+controls.enablePan = false
+controls.target.set(0, 0.8, 0)
+
+// toon material with 3 hard bands
+const grad = new THREE.DataTexture(new Uint8Array([70, 70, 70, 255, 150, 150, 150, 255, 255, 255, 255, 255]), 3, 1)
+grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true
+const mats = {}
+const toon = (c) => (mats[c] ??= new THREE.MeshToonMaterial({ color: c, gradientMap: grad }))
+const glowMat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(0.95), transparent: o < 1, opacity: o, toneMapped: false })
+const inkMat = new THREE.MeshBasicMaterial({ color: P.ink, side: THREE.BackSide })
+
+// a mesh + ink outline (inverted hull)
+function m(geo, color, pos, opt = {}) {
+  const mat = typeof color === 'string' ? toon(color) : color
+  const mesh = new THREE.Mesh(geo, mat)
+  mesh.position.set(...pos)
+  if (opt.rot) mesh.rotation.set(...opt.rot)
+  if (opt.scale) mesh.scale.set(...opt.scale)
+  if (opt.ink !== false && typeof color === 'string') {
+    const hull = new THREE.Mesh(geo, inkMat)
+    hull.scale.setScalar(1 + (opt.ink ?? 0.04) / Math.max(0.15, geo.boundingSphere?.radius ?? (geo.computeBoundingSphere(), geo.boundingSphere.radius)))
+    mesh.add(hull)
+  }
+  return mesh
+}
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d)
+const rnd = ((s) => () => ((s = (s * 9301 + 49297) % 233280) / 233280))(11)
+
+// ---------- shared, fuller station (both variants) ----------
+function station() {
+  const g = new THREE.Group()
+  // track bed + rails + sleepers + catenary poles along x
+  g.add(m(box(22, 0.25, 2.2), P.ballast, [0, 0.12, 1.4], { ink: false }))
+  for (const z of [0.95, 1.85]) g.add(m(box(22, 0.08, 0.08), P.metal, [0, 0.3, z], { ink: false }))
+  for (let x = -10.5; x <= 10.5; x += 0.55) g.add(m(box(0.18, 0.06, 1.5), P.wood, [x, 0.25, 1.4], { ink: false }))
+  for (let x = -9; x <= 9; x += 4.5) {
+    g.add(m(box(0.12, 3.2, 0.12), P.metal, [x, 1.6, 2.7]))
+    g.add(m(box(0.08, 0.08, 2.2), P.metal, [x, 3.0, 1.7]))
+  }
+  g.add(m(box(22, 0.03, 0.03), P.ink, [0, 2.75, 1.4], { ink: false })) // overhead wire
+
+  // platform
+  g.add(m(box(13, 0.55, 2.6), P.wall, [-1.5, 0.27, -0.85]))
+  g.add(m(box(13, 0.03, 0.12), glowMat(P.accent), [-1.5, 0.56, 0.3], { ink: false }))
+  // canopy + shelter + bench
+  for (const x of [-5.5, -1.5]) g.add(m(box(0.12, 2.0, 0.12), P.metal, [x, 1.55, -1.2]))
+  g.add(m(box(5.2, 0.12, 1.8), P.roof, [-3.5, 2.6, -1.0]))
+  g.add(m(box(2.2, 1.5, 0.12), P.wood, [-3.6, 1.3, -1.95]))
+  g.add(m(box(0.12, 1.5, 1.0), P.wood, [-4.7, 1.3, -1.45]))
+  g.add(m(box(1.8, 0.1, 0.45), P.wood, [-3.6, 0.95, -1.6]))
+  g.add(m(box(1.2, 0.3, 0.05), glowMat(P.glow), [-3.6, 2.45, -0.15], { ink: false }))
+  // name board
+  g.add(m(box(1.6, 0.8, 0.08), P.cream, [1.2, 1.6, -0.6]))
+  for (const x of [0.5, 1.9]) g.add(m(box(0.07, 1.2, 0.07), P.ink, [x, 0.95, -0.6], { ink: false }))
+  // vending machine pair (one lit), payphone, timetable
+  g.add(m(box(0.7, 1.4, 0.55), P.wall, [3.0, 1.25, -1.6]))
+  g.add(m(box(0.55, 1.0, 0.02), glowMat(P.glow), [3.0, 1.3, -1.32], { ink: false }))
+  g.add(m(box(0.7, 1.4, 0.55), P.wallShade, [3.8, 1.25, -1.6]))
+  g.add(m(box(0.5, 0.8, 0.4), P.phone, [-6.6, 1.0, -1.5]))
+  g.add(m(box(0.9, 0.6, 0.05), P.cream, [-0.4, 1.5, -1.9]))
+  // lamp posts with glow
+  const lamp = (x, y, z, h = 2.2) => {
+    g.add(m(box(0.08, h, 0.08), P.ink, [x, y + h / 2, z], { ink: false }))
+    g.add(m(new THREE.SphereGeometry(0.13, 12, 8), glowMat(P.lamp), [x, y + h, z], { ink: false }))
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.1, 24), new THREE.MeshBasicMaterial({ color: P.glow, transparent: true, opacity: 0.07, depthWrite: false }))
+    pool.rotation.x = -Math.PI / 2; pool.position.set(x, y + 0.02, z); g.add(pool)
+  }
+  lamp(-0.8, 0.55, -1.7); lamp(-7.2, 0.55, -1.7); lamp(5.2, 0.55, -1.7)
+  // potted plants + bushes along the platform back
+  for (let x = -7.5; x < 5; x += 1.3) g.add(m(new THREE.IcosahedronGeometry(0.32, 0), rnd() < 0.5 ? P.foliage : P.foliage2, [x + rnd() * 0.4, 0.85, -2.0], { scale: [1.3, 0.9, 1] }))
+
+  // level crossing (road across the tracks) with amber lights + barrier
+  g.add(m(box(2.2, 0.06, 14), P.ballast, [7.8, 0.29, 0], { ink: false }))
+  for (const z of [-0.6, 3.4]) {
+    g.add(m(box(0.1, 1.8, 0.1), P.metal, [6.5, 1.1, z]))
+    g.add(m(new THREE.SphereGeometry(0.1, 10, 8), glowMat(P.glow), [6.5, 1.85, z], { ink: false }))
+    g.add(m(box(0.06, 0.06, 2.0), P.cream, [6.6, 0.9, z + (z < 0 ? -1 : 1)], { ink: false }))
+  }
+
+  // houses behind the platform: finished on all sides
+  const house = (x, z, w, h, d, roofType) => {
+    const hg = new THREE.Group(); hg.position.set(x, 0, z)
+    hg.add(m(box(w, h, d), rnd() < 0.5 ? P.wall : P.wallShade, [0, h / 2, 0]))
+    if (roofType === 'gable') {
+      const tri = new THREE.Shape(); tri.moveTo(-d / 2 - 0.12, 0); tri.lineTo(d / 2 + 0.12, 0); tri.lineTo(0, d * 0.5); tri.closePath()
+      const rg = new THREE.ExtrudeGeometry(tri, { depth: w + 0.2, bevelEnabled: false }); rg.translate(0, 0, -(w + 0.2) / 2); rg.rotateY(Math.PI / 2)
+      hg.add(m(rg, P.roof, [0, h, 0]))
+    } else hg.add(m(box(w + 0.15, 0.12, d + 0.15), P.roof, [0, h + 0.06, 0]))
+    // windows on all 4 sides
+    for (const [nx, nz, len, ang] of [[0, d / 2 + 0.01, w, 0], [0, -d / 2 - 0.01, w, Math.PI], [w / 2 + 0.01, 0, d, Math.PI / 2], [-w / 2 - 0.01, 0, d, -Math.PI / 2]]) {
+      for (let fy = 0.6; fy < h - 0.3; fy += 0.9) for (let k = -1; k <= 1; k += 2) {
+        if (len < 1.2 && k > 0) continue
+        const lit = rnd() < 0.45
+        const wnd = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.38), lit ? glowMat(P.glow) : toon('#141A2E'))
+        const off = len < 1.2 ? 0 : k * len * 0.22
+        wnd.position.set(nx + (ang === 0 || ang === Math.PI ? off : 0), fy, nz + (ang === 0 || ang === Math.PI ? 0 : off)); wnd.rotation.y = ang
+        hg.add(wnd)
+      }
+    }
+    if (rnd() < 0.6) hg.add(m(box(0.45, 0.3, 0.25), P.metal, [w / 2 - 0.4, 0.6, d / 2 + 0.15])) // AC unit
+    g.add(hg)
+  }
+  const roofs = ['gable', 'flat']
+  for (let i = 0; i < 7; i++) house(-8.5 + i * 2.6, -4.2 - rnd() * 0.8, 1.7 + rnd() * 0.6, 1.6 + rnd() * 1.4, 1.6, roofs[i % 2])
+  for (let i = 0; i < 5; i++) house(-7.5 + i * 3.4, -7.0 - rnd() * 0.8, 1.9, 2.2 + rnd() * 2.2, 1.8, roofs[(i + 1) % 2])
+  // trees between houses
+  const tree = (x, z, s = 1) => {
+    g.add(m(box(0.16 * s, 1.1 * s, 0.16 * s), P.ink, [x, 0.55 * s, z], { ink: false }))
+    g.add(m(new THREE.IcosahedronGeometry(0.75 * s, 1), rnd() < 0.5 ? P.foliage : P.foliage2, [x, 1.5 * s, z]))
+    g.add(m(new THREE.IcosahedronGeometry(0.5 * s, 1), P.foliage2, [x + 0.4 * s, 1.9 * s, z + 0.2]))
+  }
+  for (const [x, z, s] of [[-9.6, -3, 1.3], [-4.5, -5.8, 1.1], [0.8, -5.6, 1.4], [4.7, -5.4, 1.0], [8.9, -3.4, 1.5], [-9.5, -8.5, 1.6], [9.5, -8, 1.3]]) tree(x, z, s)
+  // utility poles + wires
+  for (const x of [-8.8, -2.6, 3.6, 9.4]) {
+    g.add(m(box(0.14, 4.2, 0.14), P.wood, [x, 2.1, -3.0]))
+    g.add(m(box(1.0, 0.08, 0.08), P.wood, [x, 3.8, -3.0]))
+  }
+  for (const dy of [0, 0.15]) g.add(m(box(18.2, 0.02, 0.02), P.ink, [0.3, 3.82 + dy - 0.2, -3.0], { ink: false }))
+
+  // riverbank in front instead of an empty lawn: grass slope, reeds, steps, a moored boat
+  g.add(m(box(22, 0.3, 1.3), P.grass, [0, 0.0, 3.2], { ink: false }))
+  g.add(m(box(22, 0.25, 1.0), P.grass, [0, -0.35, 4.2], { rot: [0.35, 0, 0], ink: false }))
+  for (let i = 0; i < 40; i++) {
+    const x = -10.5 + rnd() * 21, h = 0.25 + rnd() * 0.35
+    g.add(m(new THREE.ConeGeometry(0.03, h, 4), P.foliage2, [x, -0.45 + h / 2, 4.7 + rnd() * 0.25], { ink: false }))
+  }
+  for (let s = 0; s < 4; s++) g.add(m(box(1.0, 0.12, 0.3), P.wall, [-1.5, -0.05 - s * 0.16, 3.7 + s * 0.28]))
+  const boat = m(box(1.6, 0.25, 0.6), P.wood, [3.5, -0.62, 5.8]); boat.rotation.y = 0.25; g.add(boat)
+  // water
+  const water = new THREE.Mesh(box(22, 0.1, 3.0), new THREE.MeshToonMaterial({ color: P.water, gradientMap: grad, transparent: true, opacity: 0.92 }))
+  water.position.set(0, -0.75, 6.2); g.add(water)
+  const streak = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 2.6), glowMat(P.halo, 0.35)); streak.rotation.x = -Math.PI / 2; streak.position.set(-3, -0.69, 6.2); g.add(streak)
+  // fireflies
+  const fp = new Float32Array(240)
+  for (let i = 0; i < 80; i++) fp.set([-10 + rnd() * 20, 0.3 + rnd() * 2.2, -3 + rnd() * 9], i * 3)
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3))
+  g.add(new THREE.Points(fg, new THREE.PointsMaterial({ color: P.lamp, size: 0.06, toneMapped: false })))
+  return g
+}
+
+// stepped sky dome
+function skyDome() {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256
+  const x = c.getContext('2d')
+  const bands = [[0, '#070A1A'], [0.3, '#121A3A'], [0.42, '#1B2A4E'], [0.5, '#2A3A66'], [0.6, '#182444'], [0.78, '#0A0E1F']]
+  bands.forEach(([t, col], i) => { x.fillStyle = col; const y0 = t * 256, y1 = (bands[i + 1]?.[0] ?? 1) * 256; x.fillRect(0, y0, 4, y1 - y0) })
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }))
+  // stars
+  const sp = new Float32Array(900)
+  for (let i = 0; i < 300; i++) { const a = rnd() * Math.PI * 2, e = 0.15 + rnd() * 1.3; sp.set([Math.cos(a) * Math.cos(e) * 180, Math.sin(e) * 180, Math.sin(a) * Math.cos(e) * 180], i * 3) }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3))
+  dome.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: '#E8ECF6', size: 0.9, sizeAttenuation: true, fog: false })))
+  return dome
+}
+function moon(pos) {
+  const g = new THREE.Group(); g.position.set(...pos)
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(5, 32, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(P.moon).multiplyScalar(1.4), toneMapped: false, fog: false })))
+  const hc = document.createElement('canvas'); hc.width = hc.height = 128
+  const hx = hc.getContext('2d'); const rg = hx.createRadialGradient(64, 64, 10, 64, 64, 64)
+  rg.addColorStop(0, '#A9BEE8aa'); rg.addColorStop(1, '#A9BEE800'); hx.fillStyle = rg; hx.fillRect(0, 0, 128, 128)
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), fog: false, depthWrite: false }))
+  halo.scale.setScalar(30); g.add(halo)
+  return g
+}
+
+// ---------- A: polished stage set ----------
+function buildA(scene) {
+  scene.fog = new THREE.Fog('#2A3A66', 25, 85)
+  scene.add(m(box(200, 0.4, 200), P.ground, [0, -1.0, -60], { ink: false }))
+  scene.add(m(box(200, 0.4, 60), P.ground, [0, -0.2, -28], { ink: false }))
+  // far city: real buildings with windows on all faces + rooftop tanks, deeper in the fog
+  const city = new THREE.Group()
+  for (let i = 0; i < 18; i++) {
+    const w = 2 + rnd() * 2, h = 4 + rnd() * 9, d = 2 + rnd() * 2, x = -40 + i * 4.8 + rnd(), z = -45 - rnd() * 12
+    city.add(m(box(w, h, d), P.silhouette, [x, h / 2, z], { ink: false }))
+    for (const face of [0, 1, 2]) for (let k = 0; k < 6; k++) if (rnd() < 0.35) {
+      const wnd = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.35), glowMat(P.glow, 0.9))
+      const fy = 1 + rnd() * (h - 1.5)
+      if (face === 0) wnd.position.set(x - w / 2 + 0.3 + rnd() * (w - 0.6), fy, z + d / 2 + 0.02)
+      else { wnd.position.set(x + (face === 1 ? 1 : -1) * (w / 2 + 0.02), fy, z - d / 2 + 0.3 + rnd() * (d - 0.6)); wnd.rotation.y = (face === 1 ? 1 : -1) * Math.PI / 2 }
+      city.add(wnd)
+    }
+    if (rnd() < 0.5) city.add(m(new THREE.CylinderGeometry(0.35, 0.35, 0.6, 8), P.silhouette, [x, h + 0.3, z], { ink: false }))
+  }
+  // lattice radio tower
+  for (let y = 0; y < 14; y += 1) {
+    const s = 1.2 - y * 0.07
+    city.add(m(box(s, 0.06, 0.06), P.silhouette, [-24, y, -52], { rot: [0, 0, 0.6], ink: false }))
+    city.add(m(box(s, 0.06, 0.06), P.silhouette, [-24, y + 0.5, -52], { rot: [0, 0, -0.6], ink: false }))
+  }
+  city.add(m(new THREE.SphereGeometry(0.2, 8, 6), glowMat(P.glow), [-24, 14.2, -52], { ink: false }))
+  scene.add(city)
+  scene.add(moon([-26, 22, -100]))
+  controls.minAzimuthAngle = -0.8; controls.maxAzimuthAngle = 0.8
+  controls.minPolarAngle = 0.95; controls.maxPolarAngle = 1.38
+  controls.minDistance = 10; controls.maxDistance = 28
+}
+
+// ---------- B: diorama on a finished base ----------
+function buildB(scene) {
+  scene.fog = null
+  // rounded base with earth/rock layers; the river cuts through the front edge
+  const shape = new THREE.Shape()
+  const W = 12, D = 10, R = 2.2
+  shape.moveTo(-W + R, -D); shape.lineTo(W - R, -D); shape.quadraticCurveTo(W, -D, W, -D + R); shape.lineTo(W, D - R)
+  shape.quadraticCurveTo(W, D, W - R, D); shape.lineTo(-W + R, D); shape.quadraticCurveTo(-W, D, -W, D - R); shape.lineTo(-W, -D + R); shape.quadraticCurveTo(-W, -D, -W + R, -D)
+  const layer = (depth, y, color, inset) => {
+    const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
+    const mesh = m(geo, color, [0, y, 0], { rot: [Math.PI / 2, 0, 0], scale: [1 - inset, 1 - inset, 1], ink: 0.08 })
+    scene.add(mesh)
+  }
+  layer(0.3, -0.8, P.ground, 0)
+  layer(0.9, -1.1, P.rock1, 0.012)
+  layer(1.1, -2.0, P.rock2, 0.03)
+  layer(1.4, -3.1, P.rock3, 0.06)
+  // raised ground the station stands on (the river sits lower, in front)
+  scene.add(m(box(22, 0.8, 11.8), P.ground, [0, -0.4, -3.3], { ink: 0.06 }))
+  scene.add(m(box(22, 0.04, 5.4), P.grass, [0, 0.02, -6.4], { ink: false }))
+  // a few rocks hanging under the base for a "floating island" feel
+  for (let i = 0; i < 6; i++) scene.add(m(new THREE.IcosahedronGeometry(0.8 + rnd(), 0), P.rock3, [-8 + i * 3.2, -4.5 - rnd(), -3 + rnd() * 6]))
+  // painted skyline ring all the way round (far away, so it reads right from every angle)
+  const c = document.createElement('canvas'); c.width = 4096; c.height = 256
+  const x = c.getContext('2d')
+  x.fillStyle = '#151C36'
+  for (let px = 0; px < 4096;) {
+    const w = 30 + rnd() * 70, h = 40 + rnd() * 150
+    x.fillRect(px, 256 - h, w, h)
+    for (let wy = 256 - h + 10; wy < 246; wy += 14) for (let wx = px + 6; wx < px + w - 8; wx += 12) if (rnd() < 0.18) { x.fillStyle = '#FFC266'; x.fillRect(wx, wy, 5, 7); x.fillStyle = '#151C36' }
+    px += w + rnd() * 20
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(120, 120, 30, 64, 1, true), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }))
+  ring.position.y = -14; scene.add(ring)
+  scene.add(moon([-30, 26, -110]))
+  controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity
+  controls.minPolarAngle = 0.25; controls.maxPolarAngle = 1.45
+  controls.minDistance = 12; controls.maxDistance = 38
+}
+
+// ---------- build + render ----------
+let scene, composer
+const notes = {
+  a: '<b>A · Polished stage.</b> Same layout, the ground runs off into blue fog, far city rebuilt with windows on every side, rooftop tanks and a lattice radio tower. Rotation widened to about ±45° but still limited: past that the stage edges show.',
+  b: '<b>B · Diorama on a base.</b> The station sits on a finished slab with rock layers, like a model on a desk. The far city is a skyline painted all the way round the sky, so it looks right from every angle. Rotate all the way round and tilt freely.',
+}
+function build() {
+  scene = new THREE.Scene()
+  scene.add(skyDome())
+  scene.add(new THREE.AmbientLight('#4E5478', 1.6))
+  const ml = new THREE.DirectionalLight('#C9D0F0', 1.3); ml.position.set(-8, 14, 6); scene.add(ml)
+  scene.add(station())
+  ;(variant === 'a' ? buildA : buildB)(scene)
+  composer = new EffectComposer(renderer)
+  composer.addPass(new RenderPass(scene, camera))
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.28, 0.35, 0.92))
+  composer.addPass(new OutputPass())
+  document.getElementById('note').innerHTML = notes[variant]
+  bA.classList.toggle('on', variant === 'a'); bB.classList.toggle('on', variant === 'b')
+}
+// camera presets for screenshots: ?cam=front|left|right|back|top
+const presets = { front: [0, 11, 31], left: [-22, 11, 22], right: [22, 11, 22], side: [32, 11, 0], back: [0, 11, -32], top: [0, 31, 14] }
+function setCam(name) {
+  const p = presets[name] || presets.front
+  camera.position.set(...p); controls.update()
+}
+for (const [id, v] of [['bA', 'a'], ['bB', 'b']]) document.getElementById(id).onclick = () => { variant = v; build(); setCam('front') }
+build(); setCam(params.get('cam') || 'front')
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight) })
+renderer.setAnimationLoop(() => { controls.update(); composer.render() })
+window.__ready = true
+</script>
+</body>
+</html>

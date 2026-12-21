@@ -44,10 +44,12 @@ Pinned: `three@0.187.x` (newer breaks the `postprocessing` peer dependency).
   e.g. sits on a bench, leans on a wall, stands on a ledge, looks around. She moves to a new random spot
   (never the same one twice in a row) every 40–60 s, when a section opens, and on each page load.
   Transition: a quick fade/"blink away" with a few sparkles, then she reappears. Cat-like and mischievous, no walking paths.
-- **Animations are ready-made, never hand-posed.** Use Mixamo FBX clips (sitting idle, sitting on an edge, leaning,
-  happy idle, waving, looking around) retargeted to the VRM. three-vrm's examples include a Mixamo loader
-  (`loadMixamoAnimation` + a Mixamo-to-VRM rig map). Use the VRoid VRMA pack via `@pixiv/three-vrm-animation`
-  for click reactions (greeting, peace sign, spin). Files go in `public/animations/`.
+- **Animations are ready-made, never hand-posed. Mixamo only** (no VRoid VRMA pack: its license forbids
+  extractable distribution, which a public website is). FBX clips in `public/animations/`, retargeted to the VRM with
+  three-vrm's Mixamo example loader (`loadMixamoAnimation` + Mixamo-to-VRM rig map):
+  idle: `happy-idle`, `looking-around`; spots: `sitting-idle` (bench), `sitting-fidget-feet` (edge of name board),
+  `sitting-reclined-ground` (riverbank), `leaning-wall` (vending machine), `female-walk` (in place, river path);
+  reactions: `waving` (train / greeting), `blow-kiss`, `bashful` (standing click), `sitting-cheer` (seated click).
 - **She watches you.** Use `vrm.lookAt` so her eyes and head follow the cursor (or the camera when there's no cursor).
 - **Expressions** (built into the model: joy, fun, surprised, sorrow, angry, blink, mouth a/i/u/e/o): a playful
   `fun` smile by default, `surprised` on hover, `joy` when clicked, natural random blinks, and mouth shapes while the

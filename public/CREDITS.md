@@ -1,10 +1,34 @@
 # Credits
 
+## Fonts
+- **Shippori Mincho** (weights 400/600/800) — UI name, headings, VN text box, and the 3D station
+  name board. SIL Open Font License 1.1. https://fonts.google.com/specimen/Shippori+Mincho
+  - `fonts/shippori-mincho-600-subset.ttf`: subset (glyphs 月見台 + "Tsukimidai" only) generated
+    from the Google Fonts API for the drei `Text` name board; troika-three-text does not support
+    woff2, so the subset is served as TTF.
+- **Zen Kaku Gothic New** (weights 400/500) — small UI labels, subtitle, links, plain view body.
+  SIL Open Font License 1.1. https://fonts.google.com/specimen/Zen+Kaku+Gothic+New
+  Both are loaded from Google Fonts in `index.html`.
+
+## 3D scene
+- All station/scene geometry — including the phase 2a step B props (bicycle, potted
+  plants, bins, notice board, boxes, cat, reeds, stepping stones) — is built from
+  three.js primitives in `src/components/scene/`; no external models are used.
+  Palette: "Midnight blue" (see `src/theme.js` and `skills/moonlit-style-guide/SKILL.md`).
+
 ## Main character model
 - `models/character.vrm`: VRoid Hub model (author not listed in the file).
   License: use allowed for everyone; personal and corporate commercial use allowed; modification and
   redistribution allowed; **credit not required**; sexual expression not allowed.
   https://hub.vroid.com/license?allowed_to_use_user=everyone&characterization_allowed_user=everyone&corporate_commercial_use=allow&credit=unnecessary&modification=allow&personal_commercial_use=profit&redistribution=allow&sexual_expression=disallow&version=1&violent_expression=allow
+- Loaded with **@pixiv/three-vrm** (MIT licence, (c) pixiv). https://github.com/pixiv/three-vrm
+
+## Character animation
+- `animations/happy-idle.fbx`: **Mixamo** animation (Adobe Mixamo, free to use in projects,
+  no redistribution of the raw file outside this site). https://www.mixamo.com
+- Mixamo → VRM retargeting: `src/lib/loadMixamoAnimation.js` + `src/lib/mixamoVRMRigMap.js`,
+  copied from the official three-vrm examples (`packages/three-vrm/examples/humanoidAnimation/`,
+  **MIT licence**, (c) pixiv). https://github.com/pixiv/three-vrm
 
 ## Backup character model
 - `models/character-elizabeth.vrm`: **"Elizabeth"** by **soraa** (VRoid Hub). **Credit required** if used.

@@ -1,46 +1,18 @@
 {
   "meta": {
-    "title": "Moonlit Diorama — Colour Mood Board",
-    "subtitle": "Phase 1 draft · pick a palette",
-    "defaultPalette": "blend-twilight",
+    "title": "Your Name",
+    "subtitle": "BS Computer Science, 3rd year",
     "githubUser": "Iwanttohavegoodsleep"
   },
-  "hint": "Drag to rotate · scroll or pinch to zoom",
+  "links": {
+    "resumeLabel": "Resume PDF",
+    "resumeHref": "#",
+    "plainLabel": "Plain view",
+    "plainHref": "#"
+  },
   "vn": {
     "nameTag": "???",
     "sampleLine": "The night keeps its own counsel, and the moon leans close to listen.",
     "advanceLabel": "▼"
-  },
-  "palettes": [
-    {
-      "id": "moonlit",
-      "label": "Moonlit blue + crimson",
-      "short": "Moonlit"
-    },
-    {
-      "id": "sepia",
-      "label": "Sepia gothic",
-      "short": "Sepia"
-    },
-    {
-      "id": "mono",
-      "label": "Monochrome + red",
-      "short": "Mono + red"
-    },
-    {
-      "id": "blend-amber",
-      "label": "Blend D: blue night, amber glow",
-      "short": "Blend D · amber"
-    },
-    {
-      "id": "blend-sepiamoon",
-      "label": "Blend E: blue night, sepia moon",
-      "short": "Blend E · sepia"
-    },
-    {
-      "id": "blend-twilight",
-      "label": "Blend F: twilight fade",
-      "short": "Blend F · twilight"
-    }
-  ]
+  }
 }

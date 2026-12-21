@@ -23,7 +23,7 @@ Contact = phone · Skills = lamp post.
 
 ## Her spots (she moves between them)
 Platform edge by the vending machine · the bench · on top of the station sign · sitting on the riverbank slope ·
-walking the river path. (Ready-made Mixamo/VRoid animations only; see `skills/r3f-diorama`.)
+walking the river path. (Ready-made Mixamo animations only; see `skills/r3f-diorama`.)
 
 ## Approaches considered
 T1 suburban station with arriving train (too busy/cinematic), T2 rice-field station (too empty),
