@@ -60,6 +60,116 @@ body {
   color: var(--ui-dim);
 }
 
+/* ---------- intro (Intro.jsx) ---------- */
+
+.hud-title,
+.hud-links,
+.welcome-line {
+  transition: opacity 900ms ease;
+}
+
+.intro .hud-title,
+.intro .hud-links,
+.intro .welcome-line {
+  opacity: 0;
+}
+
+.intro-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: #05070f;
+}
+
+.intro-veil.play,
+.intro-veil.title {
+  animation: veil-lift 900ms ease forwards;
+}
+
+.intro-veil.skip {
+  animation: veil-lift 450ms ease forwards;
+}
+
+/* film bars: they slide away as the name fades in */
+.intro-bars {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.intro-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: max(68px, 11vh);
+  padding: 0 24px;
+  background: #000;
+  transition: transform 700ms ease;
+}
+
+.intro-bars.out .intro-bar {
+  transform: translateY(100%);
+}
+
+.intro-bars.out .intro-bar:first-child {
+  transform: translateY(-100%);
+}
+
+.intro-bar p {
+  margin: 0;
+  font: 400 18px 'Shippori Mincho', Georgia, serif;
+  color: var(--ui-text);
+}
+
+.intro-bar button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  font: 500 15px 'Zen Kaku Gothic New', system-ui, sans-serif;
+  letter-spacing: 0.05em;
+  color: var(--ui-text);
+  background: transparent;
+  border: 1px solid var(--ui-accent);
+  border-radius: 6px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.intro-bars.out button {
+  pointer-events: none;
+}
+
+.intro-bar button:hover {
+  color: var(--ui-accent);
+}
+
+.intro-bar button:focus-visible {
+  outline: 2px solid var(--ui-text);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .intro-bar {
+    padding: 0 16px;
+  }
+
+  .intro-bar p {
+    font-size: 15px;
+  }
+}
+
+@keyframes veil-lift {
+  to {
+    opacity: 0;
+  }
+}
+
 /* top-right links: small, text-like, low-key */
 .hud-links {
   position: absolute;

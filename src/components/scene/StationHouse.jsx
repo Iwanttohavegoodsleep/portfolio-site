@@ -64,8 +64,9 @@ export const stationHouseParts = [
   part(geo.box(0.13, 0.12, 1.18), T(palette.wallShade), [DX, 3.12, Z + 0.03], { ink: 0.01 }),
   part(geo.cyl(0.17, 0.17, 0.05, 20), T(TIMBER), [DX, 2.72, Z + 0.45], { rot: [Math.PI / 2, 0, 0] }),
   part(geo.circle(0.14, 20), glowMaterial('#f0dcae', 0.35), [DX, 2.72, Z + 0.48]),
-  part(geo.box(0.018, 0.1, 0.01), T(palette.ink), [DX, 2.76, Z + 0.49]),
-  part(geo.box(0.018, 0.075, 0.01), T(palette.ink), [DX + 0.03, 2.735, Z + 0.49], { rot: [0, 0, -1] }),
+  // 11:58, as the intro caption says
+  part(geo.box(0.014, 0.11, 0.01), T(palette.ink), [DX - 0.0115, 2.774, Z + 0.49], { rot: [0, 0, 0.21] }),
+  part(geo.box(0.02, 0.07, 0.01), T(palette.ink), [DX, 2.755, Z + 0.49], { rot: [0, 0, 0.017] }),
 ]
 
 // one pale blossom tree at the quiet left end

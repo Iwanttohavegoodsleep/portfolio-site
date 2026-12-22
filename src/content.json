@@ -8,9 +8,13 @@
     "resumeLabel": "Resume PDF",
     "resumeHref": "",
     "plainLabel": "Plain view",
-    "plainHref": ""
+    "plainHref": "",
+    "creditsLabel": "Credits",
+    "creditsHref": "https://github.com/Iwanttohavegoodsleep/portfolio-site/blob/master/public/CREDITS.md"
   },
   "ui": {
+    "introCaption": "Tsukimidai, 11:58 PM. The last train.",
+    "introSkip": "Skip ▶▶",
     "welcome": "The last train is gone. Look around, touch anything that glows.",
     "closeLabel": "✕",
     "closeAriaLabel": "Close",

@@ -14,6 +14,7 @@ import { RiverFx } from './components/scene/River'
 import Atmosphere from './components/scene/Atmosphere'
 import Cat from './components/scene/Cat'
 import Character from './components/scene/Character'
+import Intro, { wantsIntro } from './components/scene/Intro'
 import CameraRig, { VIEWS } from './components/scene/CameraRig'
 import SectionOverlay, { SECTION_IDS } from './components/SectionObjects'
 
@@ -81,6 +82,23 @@ export default function App() {
     () => window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0,
   )
 
+  // ---- first load: the last train passes (Intro.jsx). The Skip button or Esc skips it. ----
+  const [intro, setIntro] = useState(() => (wantsIntro() ? 'wait' : 'off'))
+  const [hadIntro] = useState(intro !== 'off')
+  const introOn = intro === 'wait' || intro === 'play' || intro === 'title'
+  const skipIntro = useCallback(() => setIntro((p) => (p === 'off' ? p : 'skip')), [])
+  useEffect(() => {
+    if (!introOn) return
+    const onKey = (e) => e.key === 'Escape' && skipIntro()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [introOn, skipIntro])
+  useEffect(() => {
+    if (intro !== 'wait') return
+    const t = setTimeout(skipIntro, 10000) // the scene never came up: don't leave the page black
+    return () => clearTimeout(t)
+  }, [intro, skipIntro])
+
   // where the object stands on screen (px from the centre), so it can fly up from there
   const three = useRef(null)
   const [from, setFrom] = useState({ x: 0, y: 0 })
@@ -89,10 +107,11 @@ export default function App() {
     const { width, height } = three.current.size
     const px = (n, size) => Math.round((Math.max(-1.2, Math.min(1.2, n)) * size) / 2)
     setFrom({ x: px(v.x, width), y: px(-v.y, height) })
+    skipIntro()
     setHighlight(null)
     setOpenSection(id)
     setWelcomeGone(true) // the welcome line goes away for good once a section opens
-  }, [])
+  }, [skipIntro])
   const closeSection = useCallback(() => setOpenSection(null), [])
   const handleHover = useCallback((id) => setHighlight(id), [])
   const handleHoverOut = useCallback((id) => setHighlight((cur) => (cur === id ? null : cur)), [])
@@ -106,7 +125,7 @@ export default function App() {
   }, [highlight])
 
   return (
-    <div className={openSection ? 'app section-open' : 'app'} style={palette.cssVars}>
+    <div className={`app${openSection ? ' section-open' : ''}${intro === 'wait' || intro === 'play' ? ' intro' : ''}`} style={palette.cssVars}>
       <Canvas
         aria-hidden="true"
         dpr={[1, 2]}
@@ -130,7 +149,7 @@ export default function App() {
           <Station
             highlight={highlight}
             openSection={openSection}
-            isTouch={isTouch}
+            isTouch={isTouch && !introOn}
             onHover={handleHover}
             onHoverOut={handleHoverOut}
             onOpen={openSectionFn}
@@ -139,6 +158,8 @@ export default function App() {
           <RiverFx />
           <Atmosphere />
           <Cat />
+          {/* in here so it starts only once the scenery is loaded */}
+          {hadIntro && <Intro phase={intro} home={camPosition} target={TARGET} setPhase={setIntro} />}
         </Suspense>
 
         {/* her own Suspense boundary: the scene stays visible while the
@@ -164,6 +185,7 @@ export default function App() {
 
         <OrbitControls
           makeDefault
+          enabled={!introOn}
           enablePan={false}
           enableDamping
           dampingFactor={0.08}
@@ -187,6 +209,29 @@ export default function App() {
         <CameraRig section={openSection} instant={reduceMotion} />
       </Canvas>
 
+      {/* black until the scene is drawn, then a clear cover: stray clicks do nothing */}
+      {intro !== 'off' && (
+        <div
+          key={intro === 'skip' ? 'skip' : 'intro'}
+          className={`intro-veil ${intro}`}
+          aria-hidden="true"
+          onAnimationEnd={() => intro === 'skip' && setIntro('off')}
+        />
+      )}
+
+      {/* film bars, caption and Skip button, so it reads as a cutscene and not as loading */}
+      {intro !== 'off' && (
+        <div className={introOn && intro !== 'title' ? 'intro-bars' : 'intro-bars out'}>
+          <div className="intro-bar" />
+          <div className="intro-bar">
+            <p>{content.ui.introCaption}</p>
+            <button type="button" onClick={skipIntro}>
+              {content.ui.introSkip}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* blurs and dims the station; a blur on the canvas itself breaks the effects pass */}
       {openSection && <div className="scene-dim" aria-hidden="true" />}
 
@@ -196,10 +241,11 @@ export default function App() {
       </header>
 
       {/* a link shows up once its href in content.json is filled in */}
-      {(content.links.resumeHref || content.links.plainHref) && <nav className="hud-links" aria-label="Site links">
+      <nav className="hud-links" aria-label="Site links">
         {content.links.resumeHref && <a href={content.links.resumeHref}>{content.links.resumeLabel}</a>}
         {content.links.plainHref && <a href={content.links.plainHref}>{content.links.plainLabel}</a>}
-      </nav>}
+        <a href={content.links.creditsHref} target="_blank" rel="noreferrer">{content.links.creditsLabel}</a>
+      </nav>
 
       {/* keyboard path to every section: hidden until it receives focus */}
       <nav className="section-nav" aria-label={content.ui.navLabel}>

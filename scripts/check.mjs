@@ -56,7 +56,8 @@ async function openPage({ width, height, mobile }) {
       consoleProblems.push(`[${tag} ${type}] ${text}`)
   })
   page.on('pageerror', (e) => consoleProblems.push(`[${tag} pageerror] ${e.message}`))
-  await page.goto(URL, { waitUntil: 'load' })
+  await page.goto(URL + (URL.includes('?') ? '' : '/?nointro'), { // without the train intro
+    waitUntil: 'load' })
   await page.waitForFunction(() => window.__perf && window.__perf.calls > 0, null, { timeout: 30_000 })
   await page.waitForTimeout(1500) // fonts, first bloom frames
   return { ctx, page }

@@ -54,7 +54,6 @@ Updated: 2026-12-22. Keep this file short (under ~80 lines). Overwrite outdated 
 - [x] 3 Clickable objects + sections (built and checked). [ ] 4 Plain view + resume PDF + mobile. [ ] 5 Polish (deploy only if asked).
 
 ## Waiting on the user
-- bibera.dev: add the GitHub Pages DNS records at name.com, then Claude sets the custom domain (not before: it would redirect to a parked page).
 - Better projects are still being made: keep Hubas and Manga Shelf in content.json as stand-ins, don't ask again; the user will say.
 
 ## Running things
@@ -68,25 +67,19 @@ Updated: 2026-12-22. Keep this file short (under ~80 lines). Overwrite outdated 
 
 ## Domain and hosting
 - User owns **bibera.dev** (name.com, free until 2027-12-22, auto-renew OFF, renewal $22.99). Remind them around 2027-10-22
-  to renew or move it (~$12/yr elsewhere). DNS is at name.com. Hosting: GitHub Pages,
+  to renew or move it (~$12/yr elsewhere). DNS is at name.com and points to GitHub Pages; the site is LIVE at https://bibera.dev (custom domain set 2026-12-22). Hosting: GitHub Pages,
   `.github/workflows/deploy.yml` publishes every push to master. Asset paths are relative (no leading `/`) so github.io/portfolio-site/ works too.
 - Resume PDF / Plain view buttons are hidden: they appear when their href in content.json is filled in.
 
-## Next step: build the TRAIN INTRO (user approved the idea 2026-12-22; no code written yet)
-**What the user agreed to:** on first load: dark empty platform -> a train rushes past between the camera and the platform like a stage
-curtain -> when the last car clears, she's already sitting on the departure board -> the camera glides to the normal view, then name + welcome
-line fade in. About 6 s. She does NOT step off the train. Any click/tap/key skips it; once per visit; not with reduced motion. If she
-isn't loaded after ~4 s the train goes anyway and she fades in later.
-**Two parts:** (1) train + camera + her appearing, show the user; (2) wind in her hair/skirt, she looks after the train. The same train
-later passes every 2-4 min. Claude builds it. Launch came first (2026-12-22).
-**Found while reading the code (ideas, untested):**
-- Track centre z 2.6, bridge sides leave z 1.76-3.44, so the train is ~1.5 wide. Tracks run x -9.2..22. Overhead wire at y 2.5 will be inside the
-  cars. To hide her on the board the train must be ~3.5 tall with the camera close (about z 6); test it by comparing with her on/off.
-- Modesty: once she's visible near the board, camera y >= 3.3 and only rising from there (`VIEWS` note in CameraRig.jsx).
-- `girlFade` in Character.jsx = 0 hides her but keeps her loaded, so no stutter at the reveal. Switch her on behind the LAST car.
-- One merged mesh with a painted texture keeps it to a few hundred triangles (now 98,229 of 100k, 129 draw calls). Window light: one
-  pointLight that is always mounted (adding lights later causes a stutter). Avoid fast full-screen flashing: long window strips, soft contrast.
-- OrbitControls off during the intro, as CameraRig does. Tests open fresh pages, so `check.mjs` and `.eval/tools` need a way to skip it.
+## Next step: TRAIN INTRO part 2
+**Part 1 is built and live:** `Intro.jsx` (timing, camera, reveal; numbers at the top), `Train.jsx` (one mesh, painted texture, no red).
+Plays once per visit; film bars + caption, only the Skip button or Esc skips it (user: no accidental skips); off with reduced motion. Replay: http://localhost:5173/?intro. Skip: `?nointro` (`npm run check`
+uses it); on the dev server any other `?param` skips it too. Also added: Credits link, top right (`links.credits*` in content.json).
+Keep the light band unbroken and about 2 cars a second: separate bright windows would flash too fast (photosensitive epilepsy).
+Modesty: she is only visible with the camera at y >= 3.3 and rising.
+Train is true to the track (2.2 tall, wire at 2.5; the user laughed at the first, oversized one). It can't hide her, so the camera dips to the
+train and she is switched on while the board is out of frame. One black frame was seen once in a phone recording, never reproduced.
+**Part 2:** wind in her hair/skirt and she looks after the train; the same train passes every 2-4 min.
 
 ## Built in phase 3
 - Sections as objects: `SectionObjects.jsx`, `CameraRig.jsx`; test `node .eval/tools/objects.mjs desk|phone|keys <outdir>`. Approved mockup:
@@ -100,7 +93,6 @@ later passes every 2-4 min. Claude builds it. Launch came first (2026-12-22).
   haven't been to Antigravity.
 
 ## After that
-- A small Credits link on the site (the cat is CC BY; CREDITS.md is published but not linked).
 - Plain view + resume PDF (no thesis, no phone number), phone framing (station small), real GitHub data (squares in `signs.jsx` are
   copied by eye), link preview, petals, a track pole crosses the name sign from the front, her `Surprised` face (spelling).
 - Never commit raw .fbx; old sitting-idle.fbx is in git history: ask before rewriting it.

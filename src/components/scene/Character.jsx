@@ -273,6 +273,8 @@ function makeReaction(vrm, def, clip) {
 // Shared by all her materials: 1 = solid, 0 = gone. A fine dot pattern instead of
 // real transparency, which would show the inside of her head and clothes.
 const girlFade = { value: 1 }
+// for the intro (Intro.jsx): it hides her until the train has passed
+export const girl = { ready: false, fade: girlFade }
 
 // each spot's own motion: BODY with that spot's changes
 for (const s of SPOTS) s.motion = { ...BODY, ...s.body }
@@ -1084,6 +1086,7 @@ void main() {
       }
     }
 
+    girl.ready = true
     if (import.meta.env.DEV && !st.ready) {
       st.ready = true
       window.__girlDebug.readyAt = performance.now()
