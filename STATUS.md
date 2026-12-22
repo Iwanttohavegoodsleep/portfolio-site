@@ -79,7 +79,11 @@ Keep the light band unbroken and about 2 cars a second: separate bright windows 
 Modesty: she is only visible with the camera at y >= 3.3 and rising.
 Train is true to the track (2.2 tall, wire at 2.5; the user laughed at the first, oversized one). It can't hide her, so the camera dips to the
 train and she is switched on while the board is out of frame. One black frame was seen once in a phone recording, never reproduced.
-**Part 2:** wind in her hair/skirt and she looks after the train; the same train passes every 2-4 min.
+**Part 2 is built and live:** a train every 2-4 min (`EVERY` in Train.jsx; none while a section is open or with
+reduced motion), wind in her hair and skirt (`WIND` in Character.jsx), she watches it arrive and leave. `?train` = one after 5 s.
+Train sound (optional, off by default) still to do: needs a CC0 recording.
+**Performance (measured 2026-12-22, RTX 3050):** 3.7 ms a frame at 1440x900 (22% of the 60 fps budget); download 14.4 MB desktop (she is 13.2),
+5.5 MB phone. Weak office laptops may struggle. Offered: automatic lower quality on slow devices + smaller textures for her. No answer yet.
 
 ## Built in phase 3
 - Sections as objects: `SectionObjects.jsx`, `CameraRig.jsx`; test `node .eval/tools/objects.mjs desk|phone|keys <outdir>`. Approved mockup:

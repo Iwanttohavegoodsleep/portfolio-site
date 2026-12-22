@@ -15,6 +15,7 @@ import Atmosphere from './components/scene/Atmosphere'
 import Cat from './components/scene/Cat'
 import Character from './components/scene/Character'
 import Intro, { wantsIntro } from './components/scene/Intro'
+import Train from './components/scene/Train'
 import CameraRig, { VIEWS } from './components/scene/CameraRig'
 import SectionOverlay, { SECTION_IDS } from './components/SectionObjects'
 
@@ -158,6 +159,7 @@ export default function App() {
           <RiverFx />
           <Atmosphere />
           <Cat />
+          <Train hold={!!openSection || introOn || reduceMotion} />
           {/* in here so it starts only once the scenery is loaded */}
           {hadIntro && <Intro phase={intro} home={camPosition} target={TARGET} setPhase={setIntro} />}
         </Suspense>

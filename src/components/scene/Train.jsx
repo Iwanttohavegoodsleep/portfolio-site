@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { palette } from '../../theme'
@@ -9,6 +10,13 @@ import { gradientMap } from './toon.jsx'
 const CAR = 6.2
 const GAP = 0.3
 const CARS = 4
+export const SPEED = 14 // about two cars a second: under the 3 flashes a second safety limit
+export const NOSE_FROM = -13 // out of the intro's frame on the left
+export const GONE = 34 // the tail is out of every view
+// Where the train is now: x of its tail end, or null when there is none. The intro moves it
+// on the first load, the timer below after that; the girl's hair and eyes react to it (Character.jsx).
+export const train = { tail: null, led: false }
+const EVERY = [120, 240] // seconds between trains
 export const TRAIN_LENGTH = CARS * (CAR + GAP) - GAP
 const HALF_W = 0.74 // the bridge sides leave z 1.76..3.44
 const BOTTOM = 0.46
@@ -111,10 +119,46 @@ function buildGeometry() {
   return mergeGeometries(all)
 }
 
-export default function Train({ ref }) {
+// ?train: the next one comes after a few seconds (for showing and testing it)
+const firstWait = () => (new URLSearchParams(window.location.search).has('train') ? 5 : THREE.MathUtils.randFloat(...EVERY))
+
+// `hold`: no new train for now (a section is open, or the visitor prefers reduced motion)
+export default function Train({ hold }) {
+  const mesh = useRef()
+  const st = useRef(null)
+  st.current ??= { frames: 0, wait: firstWait() }
+  useFrame((_, delta) => {
+    const s = st.current
+    const dt = Math.min(delta, 0.05)
+    if (!train.led) {
+      if (train.tail != null) {
+        train.tail += SPEED * dt
+        if (train.tail > GONE) train.tail = null
+      } else if (!hold && (s.wait -= dt) <= 0) {
+        s.wait = THREE.MathUtils.randFloat(...EVERY)
+        train.tail = NOSE_FROM - TRAIN_LENGTH
+      }
+    }
+    mesh.current.position.x = train.tail ?? -60
+    // drawn off-screen for the first frames, so its first pass doesn't stutter; costs nothing after that
+    mesh.current.visible = train.tail != null || s.frames++ < 5
+  })
   const { geometry, material } = useMemo(() => {
     const emissiveMap = paint(true)
     const material = new THREE.MeshToonMaterial({ map: paint(false), gradientMap, emissive: '#fff', emissiveMap, emissiveIntensity: 0.75 })
+    // the rails end at x -9.2 and 22: it comes out of the night and goes back into it, in
+    // the same dots the girl fades with
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vTrackX;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTrackX = (modelMatrix * vec4(position, 1.0)).x;')
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTrackX;').replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+  float shown = smoothstep(-12.0, -8.5, vTrackX) * (1.0 - smoothstep(17.0, 21.5, vTrackX));
+  if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= shown) discard;`,
+      )
+    }
     return { geometry: buildGeometry(), material }
   }, [])
   useEffect(
@@ -126,6 +170,5 @@ export default function Train({ ref }) {
     },
     [geometry, material],
   )
-  // not culled: it is drawn once off-screen before it is needed, so its first pass doesn't stutter
-  return <mesh ref={ref} geometry={geometry} material={material} position={[-60, 0, 2.6]} frustumCulled={false} />
+  return <mesh ref={mesh} geometry={geometry} material={material} position={[-60, 0, 2.6]} frustumCulled={false} />
 }

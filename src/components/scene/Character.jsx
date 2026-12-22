@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { useCursor } from '@react-three/drei'
 import * as THREE from 'three'
+import { train, TRAIN_LENGTH } from './Train'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm'
 import { loadAnimation } from '../../lib/loadAnimation.js'
@@ -192,6 +193,9 @@ const BODY = {
   headTilt: 3.5,
   smirkTilt: 7, // playful head tilt with the smirk
 }
+
+// a passing train: push on the hair springs and the standing skirt, and the seated hem's flutter in degrees per bone
+const WIND = { hair: 0.55, skirt: 0.13, hem: 3 }
 
 // Click: she reacts, fades out, changes spot while invisible, fades in.
 // Reactions play on top of the spot's own clip: `bones` = which part of her
@@ -662,6 +666,15 @@ void main() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actions])
 
+  // hair, sleeves and the standing skirt catch the wind of a train (the springs' unused gravity, pointed along the track)
+  const hairJoints = useMemo(() => {
+    const all = [...(vrm.springBoneManager?.joints ?? [])].filter((j) => /HairJoint|Sleeve|Skirt/.test(j.bone.name))
+      .map((j) => ({ s: j.settings, push: /Skirt/.test(j.bone.name) ? WIND.skirt : WIND.hair }))
+    // the skirt is pushed level, never up
+    for (const { s, push } of all) s.gravityDir = new THREE.Vector3(1, push === WIND.skirt ? 0 : 0.1, -0.12).normalize()
+    return all
+  }, [vrm])
+
   // ---- reactions: loaded after she is on screen, so they don't slow the page ----
   const reactions = useRef({})
   useEffect(() => {
@@ -701,6 +714,8 @@ void main() {
       sleepyLast: null,
       wokenAt: null, // clicked while sleepy: she wakes first, then reacts
       smoothLook: new THREE.Vector3(...FIRST.position),
+      wind: 0, // 0..1, from a passing train
+      blown: false,
       smYaw: 0,
       smPitch: 0,
       nextBlink: 1 + Math.random() * 3,
@@ -851,8 +866,22 @@ void main() {
     const planePoint = tmp.v3.copy(headWorld).addScaledVector(facing, 0.35)
     const tracker = trackerRef.current
     // she looks straight at the visitor while reacting
+    // A train: she watches its nose arrive, looks ahead while it passes, then follows its tail
+    const nose = train.tail == null ? 0 : train.tail + TRAIN_LENGTH
+    const near = train.tail != null && nose > g.position.x - 8 && train.tail < g.position.x + 20
+    const watching = near && (!leaving || st.idle)
+    // the wind starts just before the nose reaches her and dies down slowly behind the last car
+    const gust = train.tail == null ? 0 : ease(nose, g.position.x - 3, g.position.x + 1) * (1 - ease(train.tail, g.position.x - 1, g.position.x + 14))
+    st.wind += (gust - st.wind) * (1 - Math.exp(-6 * dt))
+    if (st.wind > 0.002 || st.blown) {
+      st.blown = st.wind > 0.002
+      hairJoints.forEach(({ s, push }, i) => {
+        s.gravityPower = st.blown ? push * st.wind * (0.72 + 0.2 * Math.sin(t * 8.5 + i * 0.7) + 0.12 * Math.sin(t * 14 + i * 1.9)) : 0
+      })
+    }
     const hit = tracker && (!leaving || st.idle) ? tracker.sample(camera, planePoint, facing, tmp.v1) : null
-    if (hit) st.smoothLook.lerp(hit, 1 - Math.exp(-12 * dt))
+    if (watching) st.smoothLook.lerp(tmp.v1.set(THREE.MathUtils.clamp(g.position.x, train.tail, nose), 2, 2.6), 1 - Math.exp(-5 * dt))
+    else if (hit) st.smoothLook.lerp(hit, 1 - Math.exp(-12 * dt))
     else st.smoothLook.lerp(camera.position, 1 - Math.exp(-6 * dt))
     lookTarget.position.copy(st.smoothLook)
     lookTarget.updateMatrixWorld()
@@ -1067,8 +1096,10 @@ void main() {
           const F = skirtBones[side].Front[i]
           const S = skirtBones[side].Side[i]
           const B = skirtBones[side].Back[i]
-          spinGroup(F, POSE.skirtFrontX[i] * D2R, POSE.skirtFrontY[side][i] * D2R, POSE.skirtFrontZ[side][i] * D2R)
-          spinGroup(S, POSE.skirtSideX[i] * D2R, POSE.skirtSideY[side][i] * D2R, POSE.skirtSideZ[side][i] * D2R)
+          // the hem flutters sideways only, so the wind never lifts it
+          const flap = i * WIND.hem * st.wind * (0.6 + 0.4 * Math.sin(t * 11 + i * 0.9)) * D2R
+          spinGroup(F, POSE.skirtFrontX[i] * D2R, POSE.skirtFrontY[side][i] * D2R, POSE.skirtFrontZ[side][i] * D2R + flap)
+          spinGroup(S, POSE.skirtSideX[i] * D2R, POSE.skirtSideY[side][i] * D2R, POSE.skirtSideZ[side][i] * D2R + flap)
           spinGroup(B, POSE.skirtBackX[i] * D2R, POSE.skirtBackY[side][i] * D2R, 0)
           const sc = POSE.skirtScale[side]
           F.scale.copy(F.userData.__baseScale).multiplyScalar(sc.F[i])
