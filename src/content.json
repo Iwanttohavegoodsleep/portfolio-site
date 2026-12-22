@@ -13,58 +13,56 @@
     "creditsHref": "https://github.com/Iwanttohavegoodsleep/portfolio-site/blob/master/public/CREDITS.md"
   },
   "ui": {
-    "introCaption": "Tsukimidai, 11:58 PM. The last train.",
+    "introCaption": "Tsukimidai, 11:58 PM. The night train.",
     "introSkip": "Skip ▶▶",
-    "welcome": "The last train is gone. Look around, touch anything that glows.",
+    "welcome": "Welcome to Tsukimidai. Have a look around.",
     "closeLabel": "✕",
     "closeAriaLabel": "Close",
     "navLabel": "Resume sections",
-    "backToPosters": "◀ All posters",
-    "seePhotos": "See photos and details",
-    "seeDetails": "See details",
-    "commitGraphLabel": "Commit squares",
     "openGithub": "Open GitHub profile",
     "stationLabel": "Tsukimidai station",
-    "belongsTo": "This station belongs to",
-    "from": "From",
-    "arriving": "Arriving",
-    "arrivingDate": "June 2027",
-    "departures": "発車 Departures",
-    "walkLabel": "Neighbouring sections",
-    "openAll": "Open all",
-    "closeAll": "Close all",
-    "mysteryDoor": "?",
-    "mysteryLabel": "Unmarked locker",
-    "catLabel": "A sleeping cat"
+    "walkLabel": "All sections",
+    "menuLine": "Welcome to Tsukimidai. Where to?",
+    "ticketFrom": "From",
+    "graduation": "Expected graduation",
+    "whatIDid": "What I did",
+    "phoneIdle": "Pick a number",
+    "contributions": "contributions",
+    "contribution": "contribution",
+    "quietDay": "a quiet day",
+    "daysLit": "days lit",
+    "playAgain": "Play the year again",
+    "pointHint": "Point at a building to see its day.",
+    "tapHint": "Tap a building to see its day.",
+    "cityLabel": "My last year on GitHub, drawn as a city",
+    "myLocker": "My locker",
+    "usedIn": "I used it in",
+    "openCertificate": "Open the certificate",
+    "seeItOn": "See it on"
   },
   "sections": {
     "about": {
-      "name": "About",
-      "lead": "This is Jose Romualdo Bibera's station."
+      "name": "About"
     },
     "contact": {
-      "name": "Contact",
-      "lead": "The line is open. It's a quiet night, so they'll hear it ring."
+      "name": "Contact"
     },
     "education": {
-      "name": "Education",
-      "lead": "On schedule. Final stop: June 2027."
+      "name": "Education"
     },
     "projects": {
-      "name": "Projects",
-      "lead": "Two posters so far. There's room on the wall for more."
+      "name": "Projects"
     },
     "github": {
       "name": "GitHub",
-      "lead": "Every lit square is a day something was built."
+      "lead": "My last year as a city. Each building is a day, and the lit ones are days I built something."
     },
     "skills": {
       "name": "Skills",
-      "lead": "One locker for each kind of tool. They're not locked."
+      "lead": "Pick anything in my locker to see where I used it."
     },
     "certificates": {
-      "name": "Certificates",
-      "lead": "Seven stamps collected."
+      "name": "Certificates"
     }
   },
   "about": {
@@ -72,13 +70,13 @@
     "location": "Cebu City, Philippines",
     "degree": "BS Computer Science",
     "school": "University of San Carlos",
-    "year": "3rd year"
+    "year": "3rd year",
+    "say": "I'm a 3rd year computer science student who likes to program.",
+    "graduation": "June 2027"
   },
   "education": {
     "school": "University of San Carlos",
-    "campus": "Talamban, Cebu City",
     "degree": "Bachelor of Science in Computer Science",
-    "dates": "2024 – Expected Jun 2027",
     "honors": [
       {
         "name": "Dean’s List",
@@ -91,6 +89,11 @@
         "name": "PhilNITS Fundamental IT Engineers (FE) Exam Passer",
         "date": "Jul 2026"
       }
+    ],
+    "since": "since 2024",
+    "flaps": [
+      "JUN",
+      "2027"
     ]
   },
   "projects": [
@@ -129,7 +132,27 @@
           "src": "projects/hubas-score.jpg",
           "caption": "The whole season played as sound"
         }
-      ]
+      ],
+      "summary": "A live web app that turns NASA-ISRO satellite radar data into maps, charts and sound for Cebu and Bohol.",
+      "facts": [
+        [
+          "101",
+          "towns tracked for soil water"
+        ],
+        [
+          "48",
+          "radar images of one dam"
+        ],
+        [
+          "0.70",
+          "correlation with NASA SMAP"
+        ],
+        [
+          "73",
+          "commits to the team repo"
+        ]
+      ],
+      "go": "Open hubas.vercel.app"
     },
     {
       "name": "Manga Shelf",
@@ -144,7 +167,34 @@
         "Built a responsive web app that imports manga from the AniList GraphQL API and searches saved records by title, creator or genre.",
         "Implemented asynchronous SQLite storage with parameterized SQL, transactions and upserts to prevent duplicate records, with error handling that keeps local search working when the API is down."
       ],
-      "photos": []
+      "photos": [
+        {
+          "src": "projects/manga-home.jpg",
+          "caption": "Search your shelf or import from AniList",
+          "ratio": "1440 / 566"
+        }
+      ],
+      "url": "https://github.com/Iwanttohavegoodsleep/manga-shelf",
+      "summary": "Import manga from AniList, then search your saved collection by title, creator or genre.",
+      "facts": [
+        [
+          "GraphQL",
+          "imports from the AniList API"
+        ],
+        [
+          "SQLite",
+          "asynchronous storage"
+        ],
+        [
+          "Upserts",
+          "keep out duplicate records"
+        ],
+        [
+          "Offline",
+          "local search works without the API"
+        ]
+      ],
+      "go": "See the code"
     }
   ],
   "skills": [
@@ -206,37 +256,76 @@
     {
       "name": "NASA Space Apps Challenge 2026",
       "issuer": "NASA",
-      "date": "Nov 2026"
+      "date": "Nov 2026",
+      "art": "space",
+      "photo": "certificates/nasa.jpg"
+    },
+    {
+      "name": "PhilNITS Fundamental IT Engineers (FE) Exam Passer",
+      "issuer": "PhilNITS, ITPEC",
+      "date": "Jul 2026",
+      "art": "exam",
+      "logo": "certificates/philnits.png",
+      "url": "https://itpec.org/statsandresults/all-passers-information/Philippines/2026S_FE.pdf",
+      "at": "ITPEC"
+    },
+    {
+      "name": "Fundamentals of Machine Learning and Artificial Intelligence",
+      "issuer": "Amazon Web Services (AWS)",
+      "date": "Nov 2026",
+      "art": "learning"
     },
     {
       "name": "Working with Hugging Face",
       "issuer": "DataCamp",
-      "date": "Oct 2026"
+      "date": "Oct 2026",
+      "art": "network",
+      "url": "https://www.datacamp.com/completed/statement-of-accomplishment/course/27ccf64473a9f7c2fb2b15e7c66f375dc767f820",
+      "at": "DataCamp",
+      "photo": "certificates/huggingface.jpg"
     },
     {
       "name": "Prompt Engineering with the OpenAI API",
       "issuer": "DataCamp",
-      "date": "Sep 2026"
+      "date": "Sep 2026",
+      "art": "prompt",
+      "photo": "certificates/prompt.jpg",
+      "url": "https://www.datacamp.com/completed/statement-of-accomplishment/course/adecd31afb0799198dc82e3ea840801d6c923072",
+      "at": "DataCamp"
     },
     {
       "name": "Working with the OpenAI API",
       "issuer": "DataCamp",
-      "date": "Sep 2026"
+      "date": "Sep 2026",
+      "art": "api",
+      "photo": "certificates/openai.jpg"
     },
     {
       "name": "AI Fluency: Framework & Foundations",
       "issuer": "Anthropic",
-      "date": "Sep 2026"
+      "date": "Sep 2026",
+      "art": "chat",
+      "photo": "certificates/anthropic.jpg",
+      "url": "https://verify.skilljar.com/c/95hodkjhjvdw",
+      "at": "Skilljar"
     },
     {
       "name": "CCNA: Switching, Routing, and Wireless Essentials",
       "issuer": "Cisco Networking Academy",
-      "date": "Jan 2026"
+      "date": "Jan 2026",
+      "art": "switch",
+      "photo": "certificates/ccna2.jpg",
+      "url": "https://www.credly.com/badges/f0e3e73a-da3c-475d-b04d-9dcc7ae3a54b",
+      "at": "Credly"
     },
     {
       "name": "CCNA: Introduction to Networks",
       "issuer": "Cisco Networking Academy",
-      "date": "Jun 2025"
+      "date": "Jun 2025",
+      "art": "lan",
+      "photo": "certificates/ccna1.jpg",
+      "url": "https://www.credly.com/badges/873bba4e-5c70-4b63-bf48-1cd2ced0f8e1",
+      "at": "Credly"
     }
   ],
   "contact": {
@@ -244,18 +333,55 @@
       {
         "label": "Email",
         "text": "josebibera12345@gmail.com",
-        "href": "mailto:josebibera12345@gmail.com"
+        "href": "mailto:josebibera12345@gmail.com",
+        "say": "Write me an email"
       },
       {
         "label": "LinkedIn",
         "text": "jose-romualdo-bibera",
-        "href": "https://www.linkedin.com/in/jose-romualdo-bibera-41244b436"
+        "href": "https://www.linkedin.com/in/jose-romualdo-bibera-41244b436",
+        "say": "Open my LinkedIn"
       },
       {
         "label": "GitHub",
         "text": "Iwanttohavegoodsleep",
-        "href": "https://github.com/Iwanttohavegoodsleep"
+        "href": "https://github.com/Iwanttohavegoodsleep",
+        "say": "Open my GitHub"
       }
+    ]
+  },
+  "repos": [
+    {
+      "name": "Hubas",
+      "text": "Satellite radar data as maps, charts and sound",
+      "language": "Python",
+      "href": "https://hubas.vercel.app"
+    },
+    {
+      "name": "Manga Shelf",
+      "text": "Import manga from AniList and search your collection",
+      "language": "C#",
+      "href": "https://github.com/Iwanttohavegoodsleep/manga-shelf"
+    }
+  ],
+  "skillsUsed": {
+    "Hubas": [
+      "Python",
+      "TypeScript",
+      "Next.js",
+      "Playwright",
+      "Git",
+      "GitHub"
+    ],
+    "Manga Shelf": [
+      "C#",
+      "ASP.NET Core",
+      ".NET",
+      "SQL",
+      "SQLite",
+      "JavaScript",
+      "Git",
+      "GitHub"
     ]
   }
 }

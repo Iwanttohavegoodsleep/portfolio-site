@@ -32,13 +32,15 @@ function viewOf(id, aspect) {
   return { position, target }
 }
 
-export default function CameraRig({ section, instant }) {
+// lift: px the picture is moved up at home, so the phone menu doesn't cover the station
+export default function CameraRig({ section, instant, lift }) {
   const camera = useThree((s) => s.camera)
   const controls = useThree((s) => s.controls)
   const aspect = useThree((s) => s.size.width / s.size.height)
   const home = useRef(null) // where the visitor had the camera
   const glide = useRef(null)
   const looking = useRef(new THREE.Vector3())
+  const lifted = useRef({ y: 0, size: null })
 
   useEffect(() => {
     if (!controls) return
@@ -56,7 +58,15 @@ export default function CameraRig({ section, instant }) {
     glide.current = { t: 0, from: { position: camera.position.clone(), target: looking.current.clone() }, to, back: !section }
   }, [section, aspect, camera, controls])
 
-  useFrame((_, delta) => {
+  useFrame(({ size }, delta) => {
+    const l = lifted.current
+    const goal = section ? 0 : lift
+    if (l.y !== goal || l.size !== size) {
+      l.y = instant || Math.abs(goal - l.y) < 0.3 ? goal : THREE.MathUtils.damp(l.y, goal, 5, Math.min(delta, 0.05))
+      l.size = size
+      if (l.y) camera.setViewOffset(size.width, size.height, 0, l.y, size.width, size.height)
+      else camera.clearViewOffset()
+    }
     const g = glide.current
     if (!g) return
     g.t = instant ? 1 : Math.min(1, g.t + Math.min(delta, 0.05) / SECONDS)

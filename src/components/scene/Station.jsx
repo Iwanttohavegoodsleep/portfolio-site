@@ -207,15 +207,15 @@ const stampParts = [
   ...[-0.18, -0.06, 0.06, 0.18].map((x) => part(geo.torus(0.04, 0.009, 5, 14), toonMaterial(palette.accent), [x, 0.86, -0.13])),
 ]
 
-export default function Station({ highlight, openSection, isTouch, onHover, onHoverOut, onOpen }) {
+export default function Station({ highlight, isTouch, onHover, onHoverOut, onLabel, onOpen }) {
   const hot = (id) => ({
     id,
     label: content.sections[id].name,
     highlighted: highlight === id,
-    named: isTouch && openSection === id,
     isTouch,
     onHover,
     onHoverOut,
+    onLabel,
     onOpen,
   })
   return (
@@ -227,6 +227,7 @@ export default function Station({ highlight, openSection, isTouch, onHover, onHo
           parts={nameBoardParts}
           boxes={[{ center: [0, 0.775, 0], size: [2.0, 1.55, 0.22] }]}
           top={[0, 1.9, 0]}
+          labelAt={[0, 1.6, 0]}
         />
       </Batched>
       <Batched name="projects" position={[-1.5, 0.5, -0.55]} parts={shelterParts}>
@@ -242,6 +243,7 @@ export default function Station({ highlight, openSection, isTouch, onHover, onHo
             { center: [1.1, 0.725, 0], size: [0.4, 1.45, 1.2] },
           ]}
           top={[0, 2.4, 0]}
+          labelAt={[0, 2.08, 0]}
         />
       </Batched>
       <Batched name="education" position={[-3.3, 0.5, -0.3]} rotation={[0, 0.08, 0]} parts={timetableParts}>
@@ -250,6 +252,7 @@ export default function Station({ highlight, openSection, isTouch, onHover, onHo
           parts={timetableParts}
           boxes={[{ center: [0, 0.725, 0], size: [1.0, 1.45, 0.2] }]}
           top={[0, 1.8, 0]}
+          labelAt={[0, 1.5, 0]}
         />
       </Batched>
       <Batched name="contact" position={[-5.05, 0.5, -0.15]} rotation={[0, 0.1, 0]} parts={payphoneParts}>
@@ -258,6 +261,7 @@ export default function Station({ highlight, openSection, isTouch, onHover, onHo
           parts={payphoneParts}
           boxes={[{ center: [0.03, 0.665, 0.01], size: [0.78, 1.33, 0.62] }]}
           top={[0.03, 1.7, 0.01]}
+          labelAt={[0.03, 1.68, 0.01]} // clear of the lamp
         />
       </Batched>
       <Batched name="github" position={[1.2, 0.5, -0.6]} parts={boardParts}>
@@ -269,6 +273,7 @@ export default function Station({ highlight, openSection, isTouch, onHover, onHo
           parts={boardParts}
           boxes={[{ center: [0, 1.665, 0], size: [2.8, 0.93, 0.3] }]}
           top={[0, 2.45, 0]}
+          labelAt={[0.75, 2.2, 0]} // beside her seat, not over her
         />
       </Batched>
       <Batched name="skills" position={[0.55, 0.5, -0.5]} parts={lockerParts}>
@@ -277,6 +282,7 @@ export default function Station({ highlight, openSection, isTouch, onHover, onHo
           parts={lockerParts}
           boxes={[{ center: [0, 0.56, 0.01], size: [1.24, 1.12, 0.46] }]}
           top={[0, 1.45, 0.01]}
+          labelAt={[0, 1.14, 0.01]}
         />
       </Batched>
       <Batched name="certificates" position={[1.8, 0.5, -0.4]} rotation={[0, 0.12, 0]} parts={stampParts}>
@@ -285,6 +291,7 @@ export default function Station({ highlight, openSection, isTouch, onHover, onHo
           parts={stampParts}
           boxes={[{ center: [0, 0.5, 0.02], size: [0.66, 1.0, 0.46] }]}
           top={[0, 1.3, 0.02]}
+          labelAt={[0, 1.0, 0.02]}
         />
       </Batched>
       <Batched position={[-4.05, 0.5, 0.75]} parts={lampPostParts}>

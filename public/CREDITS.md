@@ -6,7 +6,7 @@
   - `fonts/shippori-mincho-600-subset.ttf`: subset (glyphs 月見台 + "Tsukimidai" only) generated
     from the Google Fonts API for the drei `Text` name board; troika-three-text does not support
     woff2, so the subset is served as TTF.
-- **Zen Kaku Gothic New** (weights 400/500) — small UI labels, subtitle, links, plain view body.
+- **Zen Kaku Gothic New** (weights 400/500/700) — small UI labels, subtitle, links, plain view body.
   SIL Open Font License 1.1. https://fonts.google.com/specimen/Zen+Kaku+Gothic+New
   Both are loaded from Google Fonts in `index.html`.
 
@@ -42,7 +42,12 @@
 
 - `public/fonts/station-signs.ttf`: Shippori Mincho (subset with only the sign letters), from Google Fonts, SIL Open Font License 1.1.
 
+## Certificates
+- `certificates/*.jpg`: the user's own certificates, from their LinkedIn profile and DataCamp. The names and logos on them belong to the issuers.
+- `certificates/philnits.png`: logo of PhilNITS, from https://www.philnits.org, shown only to name the issuer of the exam the user passed.
+
 ## Project photos
+- `projects/manga-home.jpg`: screenshot of the user's own project (Manga Shelf).
 - `projects/hubas-*.jpg`: screenshots of the user's own project (Hubas, NASA Space Apps Challenge 2026).
   The map photo shows data from **OpenStreetMap contributors** via **OpenMapTiles / OpenFreeMap**;
   the credit is visible in the image itself. https://www.openstreetmap.org/copyright

@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { train, TRAIN_LENGTH, SPEED, NOSE_FROM, GONE } from './Train'
 import { girl } from './Character'
 
-// First load: the empty platform, then the last train rushes past and the camera
+// First load: the empty platform, then the night train rushes past and the camera
 // dips to watch it. When it has gone, the camera rises to the normal view and she
 // is sitting on the departure board.
 //

@@ -1,92 +1,136 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion, AnimatePresence } from 'motion/react'
 import content from '../content.json'
-import { COMMIT_DAYS } from './scene/signs.jsx'
+import Locker from './Locker'
+import Certificates from './Certificates'
+import GithubCity from './GithubCity'
 
-const { ui, sections, about, education, projects, skills, certifications, contact } = content
+const { ui, sections, about, education, projects, contact } = content
 // left to right, as the objects stand on the platform
 export const SECTION_IDS = ['about', 'contact', 'education', 'projects', 'github', 'skills', 'certificates']
 
-// ---------- shared bits ----------
+// ---------- About: a printed ticket ----------
 
-function Lead({ id }) {
-  return <p className="obj-lead">{sections[id].lead}</p>
-}
-
-function Row({ k, children, sub }) {
+// fine engraved lines, like the print on a real ticket
+function Engraving() {
   return (
-    <div className="obj-row">
-      <span className="obj-row-k">{k}</span>
-      <span className="obj-row-v">
-        <b>{children}</b>
-        {sub && <small>{sub}</small>}
-      </span>
-    </div>
+    <svg className="wave" preserveAspectRatio="none" viewBox="0 0 600 400" fill="none" stroke="#7f9cc4" strokeWidth=".8" aria-hidden="true">
+      {Array.from({ length: 26 }, (_, i) => (
+        <path key={i} d={`M0 ${i * 16} q75 ${40 - i * 3} 150 0 t150 0 t150 0 t150 0`} />
+      ))}
+    </svg>
   )
 }
-
-function Go({ href, children }) {
-  return (
-    <a className="obj-go" href={href} target="_blank" rel="noreferrer">
-      {children}
-    </a>
-  )
-}
-
-function CommitGraph() {
-  const cells = []
-  for (let d = 0; d < 7; d++) {
-    for (let w = 0; w < 53; w++) {
-      const level = COMMIT_DAYS.get(`${w},${d}`) ?? 0
-      cells.push(<i key={`${w}-${d}`} className={`cg-l${level}`} />)
-    }
-  }
-  return (
-    <div className="commit-graph" role="img" aria-label={ui.commitGraphLabel}>
-      {cells}
-    </div>
-  )
-}
-
-// ---------- the seven objects ----------
 
 function AboutTicket() {
   return (
-    <div className="obj-ticket">
-      <div className="obj-ticket-main">
-        <p className="obj-ticket-tag">{ui.stationLabel}</p>
-        <p>{ui.belongsTo}</p>
-        <h2>{about.name}</h2>
-        <p>
-          {about.degree}, {about.year}
-          <br />
-          {about.school}
-        </p>
-      </div>
-      <div className="obj-ticket-stub">
-        <b>{ui.from}</b>
-        <br />
-        {about.location}
-        <br />
-        <br />
-        <b>{ui.arriving}</b>
-        <br />
-        {ui.arrivingDate}
+    <div className="tk-wrap tilt">
+      <div className="tk">
+        <div className="tk-main">
+          <Engraving />
+          <div className="tk-art">
+            <b>{ui.stationLabel}</b>
+          </div>
+          <h2>{about.name}</h2>
+          <p>
+            {about.degree}, {about.school}
+          </p>
+          <p className="say">{about.say}</p>
+        </div>
+        <div className="tk-stub">
+          <Engraving />
+          <div>
+            <small>{ui.ticketFrom}</small>
+            <b>{about.location}</b>
+          </div>
+          <div>
+            <small>{ui.graduation}</small>
+            <b>{about.graduation}</b>
+          </div>
+          <div className="bars" />
+          <span className="punch" />
+        </div>
+        <div className="sheen" />
       </div>
     </div>
   )
 }
 
-function ContactCard() {
+// ---------- Contact: the payphone ----------
+
+function Handset() {
+  const cord = 'M118 316c-50 34 60 26 12 56s-60 6-40 40'
   return (
-    <div className="obj-dial">
-      <h2>{sections.contact.name}</h2>
-      <Lead id="contact" />
-      {contact.links.map((l) => (
-        <a key={l.label} href={l.href} target={l.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
-          <b>{l.label}</b>
-          <span>{l.text}</span>
-        </a>
+    <svg viewBox="0 0 236 430" aria-hidden="true">
+      <g stroke="#0a0c14" strokeWidth="4" strokeLinejoin="round">
+        <path d="M66 128h104v26H66zM66 268h104v26H66z" fill="#8d96a8" />
+        <path d={cord} fill="none" strokeWidth="13" />
+        <path d={cord} fill="none" stroke="#59627a" strokeWidth="7" strokeDasharray="5 3" />
+        <g className="hs">
+          <path d="M78 62q40-26 80 0l10 58q-14 16-30 10v164q18-6 30 10l-10 58q-40 26-80 0l-10-58q12-16 30-10V130q-18 6-30-10z" fill="#1d2338" />
+          <path d="M90 70q28-15 56 0M106 140v144" fill="none" stroke="#6a769a" strokeWidth="5" />
+        </g>
+      </g>
+      <g className="ring" fill="none" stroke="#ffd08a" strokeWidth="5" strokeLinecap="round">
+        <path d="M190 60q18 24 6 54M208 46q28 38 10 84" />
+      </g>
+    </svg>
+  )
+}
+
+function ContactPhone() {
+  const [say, setSay] = useState(ui.phoneIdle)
+  const idle = () => setSay(ui.phoneIdle)
+  return (
+    <div className="ph1 tilt">
+      <div className="ph1-l">
+        <Handset />
+      </div>
+      <div className="ph1-r">
+        <div className="lcd">
+          <h2>{sections.contact.name}</h2>
+          <p aria-hidden="true">{say}</p>
+        </div>
+        {contact.links.map((l, i) => {
+          const tell = () => setSay(l.say)
+          return (
+            <a key={l.label} className="key" href={l.href} target={l.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" onPointerEnter={tell} onPointerLeave={idle} onFocus={tell} onBlur={idle}>
+              <i aria-hidden="true">{i + 1}</i>
+              <div>
+                <b>{l.label}</b>
+                <span>{l.text}</span>
+              </div>
+              <em aria-hidden="true">▶</em>
+            </a>
+          )
+        })}
+      </div>
+      <div className="sheen" />
+    </div>
+  )
+}
+
+// ---------- Education: split-flap board ----------
+
+// the letters rattle, then land one by one
+function Flaps({ word, first }) {
+  const still = useReducedMotion()
+  const [face, setFace] = useState(still ? word : '')
+  useEffect(() => {
+    if (still) return
+    const set = /\d/.test(word) ? '0123456789' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    const t0 = performance.now()
+    const timer = setInterval(() => {
+      const landed = Math.floor((performance.now() - t0 - 1100) / 170) - first + 1
+      setFace([...word].map((l, i) => (i < landed ? l : set[Math.floor(Math.random() * set.length)])).join(''))
+      if (landed >= word.length) clearInterval(timer)
+    }, 70)
+    return () => clearInterval(timer)
+  }, [word, first, still])
+  return (
+    <div className="flaps" role="img" aria-label={word}>
+      {[...word].map((_, i) => (
+        <i key={i}>{face[i]}</i>
       ))}
     </div>
   )
@@ -95,305 +139,155 @@ function ContactCard() {
 function EducationBoard() {
   const E = education
   return (
-    <div className="obj-board">
-      <h2>{sections.education.name}</h2>
-      <Lead id="education" />
-      <div className="obj-rows">
-        <Row k={E.dates} sub={`${E.school}, ${E.campus}`}>
-          {E.degree}
-        </Row>
-        {E.honors.map((h, i) => (
-          <Row key={i} k={h.date} sub={h.detail}>
-            {h.name}
-          </Row>
+    <div className="obj-board edu tilt">
+      <div className="big">
+        {E.flaps.map((w, i) => (
+          <Flaps key={w} word={w} first={i * 3} />
         ))}
-        {E.exams.map((x, i) => (
-          <Row key={i} k={x.date}>
-            {x.name}
-          </Row>
+        <p>{ui.graduation}</p>
+      </div>
+      <div>
+        <h2>{sections.education.name}</h2>
+        <div className="ed">
+          <b>{E.degree}</b>
+          <span>
+            {E.school}, {E.since}
+          </span>
+        </div>
+        {E.honors.map((h) => (
+          <div className="ed" key={h.name + h.date}>
+            <b>{h.name}</b>
+            <span>
+              {h.detail}, {h.date}
+            </span>
+          </div>
+        ))}
+        {E.exams.map((x) => (
+          <div className="ed" key={x.name}>
+            <b>{x.name}</b>
+            <span>{x.date}</span>
+          </div>
         ))}
       </div>
+      <div className="sheen" />
     </div>
   )
 }
 
-function ProjectArticle({ p }) {
+// ---------- Projects: floating screens ----------
+
+// the light of each project's screens: [glow, accent]
+const LIGHT = [
+  ['rgba(66, 170, 178, .36)', '#6fd3d0'],
+  ['rgba(132, 116, 230, .36)', '#b3a6ff'],
+]
+
+function ProjectScreens({ p }) {
+  const [shot, setShot] = useState(0)
+  const n = p.photos.length
   return (
-    <article className="obj-proj">
-      <h3>{p.name}</h3>
-      <span className="obj-sub">
-        {p.context}
-        {p.date ? `, ${p.date}` : ''}
-      </span>
-      <p className="obj-tech">{p.tech.join(', ')}</p>
-      <ul>
-        {p.points.map((t, i) => (
-          <li key={i}>{t}</li>
+    <div className="stack">
+      <div className="screens">
+        {p.photos.map((ph, i) => (
+          <button key={ph.src} type="button" className="shot" tabIndex={-1} aria-hidden="true" onClick={() => setShot(i === shot ? (i + 1) % n : i)} style={{ '--o': (i - shot + n) % n, '--ar': ph.ratio, backgroundImage: `url(${ph.src})` }} />
         ))}
-      </ul>
-      {p.url && <Go href={p.url}>{p.url.replace('https://', '')}</Go>}
-    </article>
-  )
-}
-
-// cover for a project without photos
-function DrawnCover() {
-  return (
-    <svg viewBox="0 0 390 170" className="obj-poster-art" aria-hidden="true">
-      <rect width="390" height="170" fill="#D9C79D" />
-      <path d="M0 146h390v24H0z" fill="#141A2E" />
-      <g stroke="#141A2E" strokeWidth="3">
-        <path d="M50 46h30v100H50z" fill="#2B4A78" />
-        <path d="M84 34h24v112H84z" fill="#EFE3C8" />
-        <path d="M112 56h34v90h-34z" fill="#C79A3E" />
-        <path d="M150 40h26v106h-26z" fill="#4A5D8C" />
-        <path d="M206 52l28-8 26 94-28 8z" fill="#EFE3C8" />
-        <path d="M280 44h30v102h-30z" fill="#141A2E" />
-        <path d="M314 60h26v86h-26z" fill="#2B4A78" />
-      </g>
-    </svg>
-  )
-}
-
-function ProjectsWall({ onOpenProject }) {
-  return (
-    <div className="obj-posters">
-      {projects.map((p, i) => (
-        <button key={p.name} className={`obj-poster obj-p${i}`} onClick={() => onOpenProject(i)}>
-          {p.photos.length > 0 ? (
-            <span className="obj-poster-pic" style={{ backgroundImage: `url(${p.photos[0].src})` }} />
-          ) : (
-            <DrawnCover />
-          )}
-          <h2>{p.name}</h2>
-          <p>{p.context}</p>
-          <p>{p.tech.join(', ')}</p>
-          <span className="obj-poster-open">{p.photos.length > 0 ? ui.seePhotos : ui.seeDetails} ▶</span>
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function ProjectSheet({ projectIndex, onBack }) {
-  const p = projects[projectIndex]
-  const [photo, setPhoto] = useState(0)
-  const hasPhotos = p.photos.length > 0
-
-  return (
-    <div className={`obj-sheet-big obj-p${projectIndex}`}>
-      <div className="obj-sheet-look">
-        <figure>
-          {hasPhotos ? (
-            <>
-              <img src={p.photos[photo].src} alt={p.photos[photo].caption} />
-              <figcaption>{p.photos[photo].caption}</figcaption>
-            </>
-          ) : (
-            <DrawnCover />
-          )}
-        </figure>
-        {hasPhotos && (
-          <div className="obj-thumbs">
-            {p.photos.map((ph, n) => (
-              <button
-                key={ph.src}
-                aria-pressed={n === photo}
-                aria-label={ph.caption}
-                onClick={() => setPhoto(n)}
-              >
-                <img src={ph.src} alt="" />
-              </button>
+      </div>
+      <div className="cap">
+        <span aria-live="polite">{p.photos[shot].caption}</span>
+        {n > 1 && (
+          <div>
+            {p.photos.map((ph, i) => (
+              <button key={ph.src} type="button" aria-label={ph.caption} aria-pressed={i === shot} onClick={() => setShot(i)} />
             ))}
           </div>
         )}
       </div>
-      <div className="obj-sheet-read">
-        <button className="obj-back" onClick={onBack}>
-          {ui.backToPosters}
-        </button>
-        <ProjectArticle p={p} />
-      </div>
     </div>
   )
 }
 
-function GithubBoard() {
+function Projects() {
+  const [at, setAt] = useState(0)
+  const p = projects[at]
+  const [glow, tone] = LIGHT[at % LIGHT.length]
   return (
-    <div className="obj-board obj-board-wide">
-      <h2>{ui.departures}</h2>
-      <Lead id="github" />
-      <CommitGraph />
-      <Go href={contact.links.find((l) => l.label === 'GitHub').href}>{ui.openGithub}</Go>
-    </div>
-  )
-}
-
-function SleepingCat() {
-  return (
-    <svg className="obj-lk-cat" viewBox="0 0 180 90" role="img" aria-label={ui.catLabel}>
-      <g stroke="#0A0C14" strokeWidth="4">
-        <path d="M22 74c-8-34 28-52 66-48 40 3 66 20 62 48z" fill="#D98E4A" />
-        <path d="M96 28c18 0 36 5 45 16l-24 10z" fill="#3a2c2c" stroke="none" />
-        <path d="M20 72c-10-24 2-42 22-42l4-10 10 9c14 2 20 14 16 28-4 16-40 24-52 15z" fill="#EFE3C8" />
-      </g>
-      <path d="M31 53q5 5 10 0M50 51q5 5 10 0" fill="none" stroke="#0A0C14" strokeWidth="3" />
-      <path d="M150 72c14 6 4 14-30 12H50" fill="none" stroke="#0A0C14" strokeWidth="13" strokeLinecap="round" />
-      <path d="M150 72c14 6 4 14-30 12H50" fill="none" stroke="#D98E4A" strokeWidth="7" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-const TILT = [-3, 2, -1.5, 3, -2.5, 1.5] // degrees, so the stickers look stuck on by hand
-
-// Every door opens with a click, and closes with another. The last locker has no skills in it.
-function SkillsLockers() {
-  const doors = [...skills.map((s) => s.group), ui.mysteryDoor]
-  const [open, setOpen] = useState(() => doors.map(() => false))
-  const all = open.every(Boolean)
-  const toggle = (i) => setOpen((o) => o.map((v, n) => (n === i ? !v : v)))
-  return (
-    <div className="obj-lockers">
-      <div className="obj-lockers-top">
-        <p>{sections.skills.lead}</p>
-        <button type="button" onClick={() => setOpen(doors.map(() => !all))}>
-          {all ? ui.closeAll : ui.openAll}
-        </button>
-      </div>
-      <div className="obj-lockers-wall">
-        {doors.map((name, i) => (
-          <section key={name} className={open[i] ? 'obj-lk open' : 'obj-lk'} onClick={() => toggle(i)}>
-            {/* the door comes first, so Tab and screen readers meet it before what's inside;
-                its click reaches the locker around it */}
-            <button type="button" className="obj-lk-door" aria-expanded={open[i]} aria-label={name === ui.mysteryDoor ? ui.mysteryLabel : name}>
-              <b>{name}</b>
-            </button>
-            <div className="obj-lk-in">
-              {skills[i] ? (
-                <>
-                  <h3>{name}</h3>
-                  <ul>
-                    {skills[i].items.map((s, j) => (
-                      <li key={s} style={{ '--j': j, '--r': `${TILT[(i + j) % TILT.length]}deg` }}>
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <SleepingCat />
-              )}
-            </div>
-          </section>
+    <div className="pj" style={{ '--glow': glow, '--tone': tone }}>
+      <div className="pj-tabs">
+        {projects.map((x, i) => (
+          <button key={x.name} type="button" aria-pressed={i === at} onClick={() => setAt(i)}>
+            {x.name}
+          </button>
         ))}
       </div>
+      <div className="pj-body" key={p.name}>
+        <ProjectScreens p={p} />
+        <div className="pj-info">
+          <h2>{p.name}</h2>
+          <p className="ctx">{p.context}</p>
+          <p className="sum">{p.summary}</p>
+          <div className="facts">
+            {p.facts.map(([b, t]) => (
+              <div key={b}>
+                <b>{b}</b>
+                <span>{t}</span>
+              </div>
+            ))}
+          </div>
+          <p className="tech">{p.tech.join(' / ')}</p>
+          <a className="pj-go" href={p.url} target="_blank" rel="noreferrer">
+            {p.go} ▶
+          </a>
+        </div>
+      </div>
+      <details key={`${p.name}-more`}>
+        <summary>{ui.whatIDid}</summary>
+        <ul>
+          {p.points.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      </details>
     </div>
   )
 }
 
-function Stamp({ c, i }) {
-  const col = ['#2B4A78', '#3D5A4A', '#7a5a1c'][i % 3]
-  const ab = { NASA: '宇宙', DataCamp: '学習', Anthropic: '対話', 'Cisco Networking Academy': '通信' }[c.issuer] || '認定'
-  const rot = [-8, 5, -3, 9, -6, 4, -10][i % 7]
-  return (
-    <svg
-      viewBox="0 0 120 120"
-      style={{ '--r': `${rot}deg` }}
-      className="obj-stamp-svg"
-      fill="none"
-      stroke={col}
-      aria-hidden="true"
-    >
-      <circle cx="60" cy="60" r="55" strokeWidth="4" />
-      <circle cx="60" cy="60" r="47" strokeWidth="1.5" />
-      <path d="M15 76h90" strokeWidth="1.5" />
-      <text x="60" y="64" textAnchor="middle" fontFamily="Shippori Mincho" fontWeight="800" fontSize="32" fill={col} stroke="none">
-        {ab}
-      </text>
-      <text x="60" y="92" textAnchor="middle" fontFamily="Zen Kaku Gothic New" fontWeight="700" fontSize="12" fill={col} stroke="none">
-        {c.date}
-      </text>
-    </svg>
-  )
-}
+const BODY = { about: AboutTicket, contact: ContactPhone, education: EducationBoard, projects: Projects, github: GithubCity, skills: Locker, certificates: Certificates }
 
-function CertificatesCard() {
-  return (
-    <div className="obj-stamps">
-      <h2>{sections.certificates.name}</h2>
-      <Lead id="certificates" />
-      <ul>
-        {certifications.map((c, i) => (
-          <li key={c.name} style={{ '--i': i }}>
-            <Stamp c={c} i={i} />
-            <b>{c.name}</b>
-            <small>{c.issuer}</small>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-// ---------- main section renderer ----------
-
-function SectionBody({ id, project, onProject }) {
-  if (id === 'projects') {
-    return project != null ? <ProjectSheet projectIndex={project} onBack={() => onProject(null)} /> : <ProjectsWall onOpenProject={onProject} />
-  }
-  const Body = { about: AboutTicket, contact: ContactCard, education: EducationBoard, github: GithubBoard, skills: SkillsLockers, certificates: CertificatesCard }[id]
-  return <Body />
-}
-
-// ---------- the overlay: object + bottom bar + close ----------
+// ---------- the overlay: object + the seven stops + close ----------
 
 // from: where the object stands on screen, px from the centre
 export default function SectionOverlay({ section, from, onClose, onOpen }) {
   const reduceMotion = useReducedMotion()
-  const [project, setProject] = useState(null)
   const dialogRef = useRef(null)
   const scrollRef = useRef(null)
   const opener = useRef(null)
   const isOpen = section != null
-  const sheet = section === 'projects' ? project : null
-
-  const i = SECTION_IDS.indexOf(section)
-  const prev = SECTION_IDS[(i + SECTION_IDS.length - 1) % SECTION_IDS.length]
-  const next = SECTION_IDS[(i + 1) % SECTION_IDS.length]
+  const Body = BODY[section]
+  const step = (n) => SECTION_IDS[(SECTION_IDS.indexOf(section) + n + SECTION_IDS.length) % SECTION_IDS.length]
 
   // focus goes back to whatever opened the section
   useEffect(() => {
     if (!isOpen) return
     opener.current = document.activeElement
-    return () => {
-      setProject(null)
-      opener.current?.focus?.({ preventScroll: true })
-    }
+    return () => opener.current?.focus?.({ preventScroll: true })
   }, [isOpen])
 
-  // a new object starts at its top, with focus inside (but ◀ ▶ keep theirs)
+  // a new object starts at its top, with focus inside (but the stops keep theirs)
   useEffect(() => {
     if (!isOpen) return
     scrollRef.current?.scrollTo(0, 0)
     if (!document.activeElement?.closest('.section-walk')) scrollRef.current?.focus({ preventScroll: true })
-  }, [isOpen, section, sheet])
-
-  const walk = (id) => {
-    setProject(null)
-    onOpen(id)
-  }
+  }, [isOpen, section])
 
   useEffect(() => {
     if (!isOpen) return
     const onKey = (e) => {
-      if (e.key === 'Escape') {
-        if (sheet != null) setProject(null)
-        else onClose()
-      } else if (e.key === 'ArrowLeft') walk(prev)
-      else if (e.key === 'ArrowRight') walk(next)
+      if (e.key === 'Escape') onClose()
+      else if (e.key === 'ArrowLeft') onOpen(step(-1))
+      else if (e.key === 'ArrowRight') onOpen(step(1))
       else if (e.key === 'Tab') {
         // Tab stays inside the open object
-        const all = [...dialogRef.current.querySelectorAll('a[href], button')]
+        const all = [...dialogRef.current.querySelectorAll('a[href], button:not([tabindex="-1"]), summary')]
         const at = all.indexOf(document.activeElement)
         if (e.shiftKey ? at <= 0 : at === all.length - 1) {
           e.preventDefault()
@@ -405,11 +299,13 @@ export default function SectionOverlay({ section, from, onClose, onOpen }) {
     return () => document.removeEventListener('keydown', onKey)
   })
 
-  const start = reduceMotion
-    ? { opacity: 0 }
-    : sheet != null
-      ? { opacity: 0, y: 24 }
-      : { opacity: 0, x: from.x, y: from.y, scale: 0.2, rotate: -5 }
+  // the object leans a little towards the mouse (.tilt, .shot and .sheen in sections.css)
+  const lean = (e) => {
+    if (e.pointerType === 'touch' || reduceMotion) return
+    const s = scrollRef.current.style
+    s.setProperty('--px', ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3))
+    s.setProperty('--py', ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3))
+  }
 
   return (
     <AnimatePresence>
@@ -422,37 +318,30 @@ export default function SectionOverlay({ section, from, onClose, onOpen }) {
           aria-label={sections[section].name}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
+          onPointerMove={lean}
         >
-          <div
-            ref={scrollRef}
-            className="section-scroll"
-            tabIndex={-1}
-            onClick={(e) => {
-              if (e.target === e.currentTarget || e.target.classList.contains('obj-posters')) onClose()
-            }}
-          >
+          <div ref={scrollRef} className="section-scroll" tabIndex={-1} onClick={(e) => e.target === e.currentTarget && onClose()}>
             <motion.div
-              key={`${section}-${sheet}`}
+              key={section}
               className="section-object"
-              initial={start}
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: from.x, y: from.y, scale: 0.2, rotate: -5 }}
               animate={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0 }}
-              transition={{ duration: reduceMotion ? 0.15 : sheet != null ? 0.35 : 0.8, delay: reduceMotion || sheet != null ? 0 : 0.25, ease: [0.2, 0.8, 0.2, 1] }}
+              transition={{ duration: reduceMotion ? 0.15 : 0.8, delay: reduceMotion ? 0 : 0.25, ease: [0.2, 0.8, 0.2, 1] }}
             >
-              <SectionBody id={section} project={sheet} onProject={setProject} />
+              <Body />
             </motion.div>
           </div>
 
           <button type="button" className="section-close" onClick={onClose} aria-label={ui.closeAriaLabel}>
             {ui.closeLabel}
           </button>
+          {/* the seven stops, as a line map */}
           <nav className="section-walk" aria-label={ui.walkLabel}>
-            <button type="button" onClick={() => walk(prev)}>
-              ◀ {sections[prev].name}
-            </button>
-            <b>{sections[section].name}</b>
-            <button type="button" onClick={() => walk(next)}>
-              {sections[next].name} ▶
-            </button>
+            {SECTION_IDS.map((id) => (
+              <button key={id} type="button" aria-current={id === section ? 'page' : undefined} onClick={() => onOpen(id)}>
+                {sections[id].name}
+              </button>
+            ))}
           </nav>
         </motion.div>
       )}

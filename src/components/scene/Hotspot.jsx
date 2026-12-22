@@ -5,8 +5,8 @@ import { palette } from '../../theme'
 import { batchParts } from './batch.jsx'
 
 // Click target for one section object: invisible hit box(es) around the
-// object, a gentle glow + name label while highlighted, and a small gold
-// diamond marker on touch screens.
+// object, a gentle glow while highlighted, its name (quiet until you point
+// at the object or the name), and a small gold diamond on touch screens.
 //
 // Hit boxes use visible={false}: three's raycaster does not skip invisible
 // objects and R3F keeps handled objects in its interaction list regardless
@@ -25,11 +25,12 @@ export default function Hotspot({
   boxes,
   parts,
   top,
+  labelAt = top,
   highlighted,
-  named,
   isTouch,
   onHover,
   onHoverOut,
+  onLabel,
   onOpen,
 }) {
   const glowMaterial = useMemo(
@@ -98,12 +99,24 @@ export default function Hotspot({
         </mesh>
       )}
 
-      {/* name above the object: on hover/focus, or for the open section on touch */}
-      {(highlighted || named) && (
-        <Html position={top} center zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
-          <div className="scene-label">{label}</div>
-        </Html>
-      )}
+      {/* The name. It sits on top of the canvas, so its presses stop here: otherwise they would also
+          start a camera drag or reach whatever stands behind it. Keyboard users get .section-nav. */}
+      <Html position={labelAt} zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+        <button
+          type="button"
+          tabIndex={-1}
+          className={highlighted ? 'scene-label hot' : 'scene-label'}
+          onPointerEnter={(e) => e.pointerType !== 'touch' && onLabel(id)}
+          onPointerLeave={() => onLabel(null)}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            onOpen(id)
+          }}
+        >
+          {label}
+        </button>
+      </Html>
     </group>
   )
 }

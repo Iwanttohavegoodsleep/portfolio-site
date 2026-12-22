@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { palette } from '../../theme'
 import { gradientMap } from './toon.jsx'
 
-// The last train: four cars in ONE mesh with one painted texture (one draw call).
+// The night train: four cars in ONE mesh with one painted texture (one draw call).
 // Its origin is the middle of the TAIL end, on the track's centre line; it points to +x.
 const CAR = 6.2
 const GAP = 0.3
@@ -16,7 +16,8 @@ export const GONE = 34 // the tail is out of every view
 // Where the train is now: x of its tail end, or null when there is none. The intro moves it
 // on the first load, the timer below after that; the girl's hair and eyes react to it (Character.jsx).
 export const train = { tail: null, led: false }
-const EVERY = [120, 240] // seconds between trains
+const FIRST = 15 // seconds on the station before the first train
+const EVERY = [60, 120] // seconds between trains after that
 export const TRAIN_LENGTH = CARS * (CAR + GAP) - GAP
 const HALF_W = 0.74 // the bridge sides leave z 1.76..3.44
 const BOTTOM = 0.46
@@ -120,7 +121,7 @@ function buildGeometry() {
 }
 
 // ?train: the next one comes after a few seconds (for showing and testing it)
-const firstWait = () => (new URLSearchParams(window.location.search).has('train') ? 5 : THREE.MathUtils.randFloat(...EVERY))
+const firstWait = () => (new URLSearchParams(window.location.search).has('train') ? 5 : FIRST)
 
 // `hold`: no new train for now (a section is open, or the visitor prefers reduced motion)
 export default function Train({ hold }) {

@@ -19,6 +19,11 @@ import Train from './components/scene/Train'
 import CameraRig, { VIEWS } from './components/scene/CameraRig'
 import SectionOverlay, { SECTION_IDS } from './components/SectionObjects'
 
+// a link shows up once its href in content.json is filled in
+const siteLinks = ['resume', 'plain', 'credits']
+  .map((k) => ({ label: content.links[`${k}Label`], href: content.links[`${k}Href`] }))
+  .filter((l) => l.href)
+
 // Camera framing: pull back on narrow/portrait screens so the station and
 // the bridge both stay in frame (horizontal FOV shrinks with aspect).
 const TARGET = [-1.2, 1.2, 0]
@@ -44,6 +49,30 @@ function PerfProbe() {
   return null
 }
 
+// The GitHub city is a second 3D scene that covers this one: once the camera has arrived, this one
+// stops drawing until the section closes. R3F sets the clock to 0 when it stops or starts, and the
+// girl's timing hangs on it, so it is put back.
+function SleepWhile({ covered }) {
+  const setFrameloop = useThree((s) => s.setFrameloop)
+  const clock = useThree((s) => s.clock)
+  const size = useThree((s) => s.size) // a resize clears the canvas: wake up to redraw it
+  useEffect(() => {
+    if (!covered) return
+    let at = null
+    const timer = setTimeout(() => {
+      at = clock.elapsedTime
+      setFrameloop('never')
+    }, 1600)
+    return () => {
+      clearTimeout(timer)
+      if (at == null) return
+      setFrameloop('always')
+      clock.elapsedTime = at
+    }
+  }, [covered, size, clock, setFrameloop])
+  return null
+}
+
 function useViewport() {
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
   useEffect(() => {
@@ -59,9 +88,9 @@ export default function App() {
   const reduceMotion = useReducedMotion()
   const aspect = w / h
   const fov = aspect < 0.75 ? 50 : 42
-  // world units of half-width to keep in frame (wider on portrait so the
-  // whole truss bridge and right bank stay inside a 390x844 frame)
-  const halfWidth = aspect < 0.75 ? 8.4 : 9.6
+  // world units of half-width to keep in frame. Portrait: just the station,
+  // from the name board to the start of the bridge, so it isn't tiny
+  const halfWidth = aspect < 0.75 ? 7.2 : 9.6
   const dist = Math.max(13, halfWidth / (Math.tan((fov / 2) * (Math.PI / 180)) * aspect))
   const scale = dist / OFFSET_LEN
   const camPosition = TARGET.map((t, i) => t + OFFSET[i] * scale)
@@ -77,13 +106,16 @@ export default function App() {
   // ---- section opening state ----
   const [openSection, setOpenSection] = useState(null)
   const [welcomeGone, setWelcomeGone] = useState(false)
-  const [highlight, setHighlight] = useState(null)
+  // pointing at an object or at its name lights up both
+  const [objectHover, setHighlight] = useState(null)
+  const [labelHover, setLabelHover] = useState(null)
+  const highlight = labelHover ?? objectHover
   // touch screens have no hover: they get diamond markers instead
   const [isTouch] = useState(
     () => window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0,
   )
 
-  // ---- first load: the last train passes (Intro.jsx). The Skip button or Esc skips it. ----
+  // ---- first load: the night train passes (Intro.jsx). The Skip button or Esc skips it. ----
   const [intro, setIntro] = useState(() => (wantsIntro() ? 'wait' : 'off'))
   const [hadIntro] = useState(intro !== 'off')
   const introOn = intro === 'wait' || intro === 'play' || intro === 'title'
@@ -100,6 +132,11 @@ export default function App() {
     return () => clearTimeout(t)
   }, [intro, skipIntro])
 
+  // phones: the menu under the picture (0 on wide screens, where it is hidden)
+  const menu = useRef(null)
+  const [menuHeight, setMenuHeight] = useState(0)
+  useEffect(() => setMenuHeight(menu.current?.offsetHeight ?? 0), [w, h])
+
   // where the object stands on screen (px from the centre), so it can fly up from there
   const three = useRef(null)
   const [from, setFrom] = useState({ x: 0, y: 0 })
@@ -110,6 +147,7 @@ export default function App() {
     setFrom({ x: px(v.x, width), y: px(-v.y, height) })
     skipIntro()
     setHighlight(null)
+    setLabelHover(null)
     setOpenSection(id)
     setWelcomeGone(true) // the welcome line goes away for good once a section opens
   }, [skipIntro])
@@ -149,10 +187,10 @@ export default function App() {
           <Scenery />
           <Station
             highlight={highlight}
-            openSection={openSection}
             isTouch={isTouch && !introOn}
             onHover={handleHover}
             onHoverOut={handleHoverOut}
+            onLabel={setLabelHover}
             onOpen={openSectionFn}
           />
           <TownFx />
@@ -208,7 +246,8 @@ export default function App() {
           minAzimuthAngle={AZIMUTH0 - Math.PI / 4}
           maxAzimuthAngle={AZIMUTH0 + Math.PI / 4}
         />
-        <CameraRig section={openSection} instant={reduceMotion} />
+        <CameraRig section={openSection} instant={reduceMotion} lift={introOn ? 0 : menuHeight * 0.34} />
+        <SleepWhile covered={openSection === 'github'} />
       </Canvas>
 
       {/* black until the scene is drawn, then a clear cover: stray clicks do nothing */}
@@ -242,11 +281,12 @@ export default function App() {
         <p className="hud-subtitle">{content.meta.subtitle}</p>
       </header>
 
-      {/* a link shows up once its href in content.json is filled in */}
       <nav className="hud-links" aria-label="Site links">
-        {content.links.resumeHref && <a href={content.links.resumeHref}>{content.links.resumeLabel}</a>}
-        {content.links.plainHref && <a href={content.links.plainHref}>{content.links.plainLabel}</a>}
-        <a href={content.links.creditsHref} target="_blank" rel="noreferrer">{content.links.creditsLabel}</a>
+        {siteLinks.map((l) => (
+          <a key={l.label} href={l.href} target="_blank" rel="noreferrer">
+            {l.label}
+          </a>
+        ))}
       </nav>
 
       {/* keyboard path to every section: hidden until it receives focus */}
@@ -256,13 +296,26 @@ export default function App() {
             key={id}
             type="button"
             onClick={() => openSectionFn(id)}
-            onFocus={() => setHighlight(id)}
-            onBlur={() => setHighlight((cur) => (cur === id ? null : cur))}
-            onMouseEnter={() => setHighlight(id)}
-            onMouseLeave={() => setHighlight((cur) => (cur === id ? null : cur))}
+            onFocus={() => setLabelHover(id)}
+            onBlur={() => setLabelHover(null)}
           >
             {content.sections[id].name}
           </button>
+        ))}
+      </nav>
+
+      {/* phones: every section as a list, because the objects are small there */}
+      <nav className="phone-menu" ref={menu} aria-label={content.ui.navLabel}>
+        <p>{content.ui.menuLine}</p>
+        {SECTION_IDS.map((id) => (
+          <button key={id} type="button" onClick={() => openSectionFn(id)}>
+            {content.sections[id].name}
+          </button>
+        ))}
+        {siteLinks.map((l) => (
+          <a key={l.label} href={l.href} target="_blank" rel="noreferrer">
+            {l.label}
+          </a>
         ))}
       </nav>
 

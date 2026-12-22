@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import contributions from '../../contributions.json'
 import { palette } from '../../theme'
 import { gradientMap } from './toon.jsx'
 
@@ -40,16 +41,10 @@ const text = (x, s, px, py, size, color, align = 'center') => {
 }
 
 // ---- departure board: one lit square per day, 53 weeks x 7 days ----
-// PLACEHOLDER DATA copied by eye from the user's screenshot ("week,day,level");
-// the real GitHub data comes later. Exported for the GitHub section object.
-export const COMMIT_DAYS = new Map(
-  '11,0,1 12,2,1 14,2,1 19,6,1 20,2,1 36,4,1 36,5,1 36,6,1 37,2,1 38,0,1 38,4,1 38,5,1 38,6,1 40,1,1 42,2,1 42,3,1 42,4,1 42,5,1 42,6,1 43,4,1 43,5,1 46,6,2 47,0,1 48,0,1 49,0,1 49,1,1 49,2,1 49,3,1 49,4,1 49,5,1 49,6,1 50,0,4 50,1,3 50,2,3 50,3,4 50,4,1 50,5,2 50,6,4 51,0,2 51,3,2 51,4,1 51,5,1 51,6,1 52,1,1'
-    .split(' ')
-    .map((s) => [s.slice(0, -2), +s.slice(-1)]),
-)
-export const COMMIT_LEVELS = ['#1b2036', '#8a6426', '#b98a34', '#e6b257', '#ffe0a0']
-const DAYS = COMMIT_DAYS
-const LEVELS = COMMIT_LEVELS
+// Real public data of the last 12 months: src/contributions.json holds [date, count, level 0-4]
+// from a Sunday on. The GitHub section draws the same days as a city.
+const DAYS = new Map(contributions.map(([, , level], i) => [`${Math.floor(i / 7)},${i % 7}`, level]))
+const LEVELS = ['#1b2036', '#8a6426', '#b98a34', '#e6b257', '#ffe0a0']
 
 export function CommitBoard({ width, height, ...props }) {
   const map = useFace(width, height, 2048, (x, w, h) => {
@@ -64,8 +59,8 @@ export function CommitBoard({ width, height, ...props }) {
     text(x, 'commits, last 12 months', w - 52, top * 0.62, top * 0.24, palette.mist, 'right')
     for (let week = 0; week < 53; week++) {
       for (let day = 0; day < 7; day++) {
-        if (week === 52 && day > 1) continue
-        x.fillStyle = LEVELS[DAYS.get(`${week},${day}`) ?? 0]
+        if (!DAYS.has(`${week},${day}`)) continue
+        x.fillStyle = LEVELS[DAYS.get(`${week},${day}`)]
         x.fillRect(50 + week * cell, top + day * cell, cell * 0.8, cell * 0.8)
       }
     }
