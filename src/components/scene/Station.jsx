@@ -73,6 +73,8 @@ const nameBoardParts = [
   ...[-0.8, 0.8].map((x) => part(geo.cyl(0.045, 0.05, 1.5, 8), toonMaterial(palette.door), [x, 0.75, 0])),
   // dark frame behind the cream board
   part(geo.box(1.85, 0.9, 0.05), toonMaterial(palette.woodDark), [0, 1.12, -0.03]),
+  // cap rail: deep enough for the girl's palms (top y = 2.125 in world space)
+  part(geo.box(1.95, 0.065, 0.16), toonMaterial(palette.woodDark), [0, 1.5925, -0.01]),
   // cream board
   part(geo.roundedBox(1.75, 0.8, 0.07, 0.03, 3), toonMaterial(palette.boardCream), [0, 1.12, 0], { ink: 0.012 }),
 ]
@@ -158,7 +160,9 @@ const vendingParts = (() => {
       ),
     ),
     // top sign strip
-    part(geo.box(0.75, 0.14, 0.03), glowMaterial(palette.windowGlow, 0.8), [0, 1.55, 0.335]),
+    // z 0.345 (not 0.335): its front face must sit in front of the backing
+    // panel's (both were at z 0.35 where they overlap -> z-fighting flicker)
+    part(geo.box(0.75, 0.14, 0.03), glowMaterial(palette.windowGlow, 0.8), [0, 1.55, 0.345]),
     // dispenser slot
     part(geo.box(0.5, 0.18, 0.03), toonMaterial(palette.door), [0, 0.32, 0.335]),
   ]

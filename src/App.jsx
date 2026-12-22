@@ -2,7 +2,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
-import { palette, MOON_POSITION } from './theme'
+import { palette, MOON_LIGHT_POSITION } from './theme'
 import content from './content.json'
 import Sky from './components/scene/Sky'
 import Scenery from './components/scene/Scenery'
@@ -81,7 +81,7 @@ export default function App() {
 
         <ambientLight color={palette.ambient} intensity={palette.ambientIntensity} />
         <directionalLight
-          position={MOON_POSITION}
+          position={MOON_LIGHT_POSITION}
           color={palette.moonLight}
           intensity={palette.moonLightIntensity}
         />
@@ -123,10 +123,19 @@ export default function App() {
           enableDamping
           dampingFactor={0.08}
           target={TARGET}
-          minDistance={dist * 0.5}
+          // 7.8 floor: on wide viewports dist*0.5 would drop to 6.5, putting
+          // the lowest allowed camera below the seated girl's lap height
+          // (phase 2b fix 3 modesty). With the floor, every viewport keeps
+          // the camera at y >= ~2.7 at maxPolarAngle.
+          minDistance={Math.max(dist * 0.5, 7.8)}
           maxDistance={dist * 1.7}
           minPolarAngle={0.8}
-          maxPolarAngle={1.45}
+          // 1.38 (not 1.45): keeps the camera above the seated girl's lap
+          // height (y >= ~2.4 at every viewport, worst case the dist=13 floor
+          // on wide windows) so no allowed angle can look up under her dress
+          // hem (phase 2b fix 3 modesty requirement). The moon stays on
+          // screen at this tilt (it is camera-relative, ~12 deg above centre).
+          maxPolarAngle={1.38}
           minAzimuthAngle={AZIMUTH0 - Math.PI / 4}
           maxAzimuthAngle={AZIMUTH0 + Math.PI / 4}
         />

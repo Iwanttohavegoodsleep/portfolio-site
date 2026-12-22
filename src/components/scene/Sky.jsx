@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { palette, MOON_POSITION } from '../../theme'
+import { palette, MOON_DIR, MOON_DIST, MOON_SCALE } from '../../theme'
 import { toonMaterial, basicMaterial } from './toon.jsx'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { geo, part, Batched } from './batch.jsx'
@@ -270,6 +270,22 @@ const craterParts = [
 
 function Moon() {
   const R = 2.7
+  const group = useRef()
+  const haloRef = useRef()
+  const cratersRef = useRef()
+  const dirVec = useMemo(() => new THREE.Vector3(...MOON_DIR), [])
+  // The camera is always at -MOON_DIR from the moon, so the craters (modelled
+  // on the local +z face) are turned once onto the camera-facing side and the
+  // whole group is re-placed at camera.position + MOON_DIR * MOON_DIST every
+  // frame: a sky object with zero parallax that can never sit on the ground.
+  const cratersPos = useMemo(() => dirVec.clone().negate().multiplyScalar(2.55), [dirVec])
+  const cratersQuat = useMemo(
+    () => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dirVec.clone().negate()),
+    [dirVec],
+  )
+  useEffect(() => {
+    if (cratersRef.current) cratersRef.current.quaternion.copy(cratersQuat)
+  }, [cratersQuat])
   // soft radial falloff for the halo (a hard-edged shell reads as a disc
   // against the dark midnight sky)
   const haloTex = useMemo(() => {
@@ -290,7 +306,6 @@ function Moon() {
     return tex
   }, [])
   useEffect(() => () => haloTex.dispose(), [haloTex])
-  const haloRef = useRef()
   // both halo planes merged into ONE geometry (step C draw-call cut): the
   // per-plane opacity is baked into vertex colours (additive blending makes
   // colour x opacity equivalent), billboarded together
@@ -313,11 +328,13 @@ function Moon() {
   }, [])
   useEffect(() => () => haloGeometry.dispose(), [haloGeometry])
   useFrame(({ camera }) => {
+    const g = group.current
+    if (g) g.position.copy(camera.position).addScaledVector(dirVec, MOON_DIST)
     // billboard the halo so the glow always faces the camera
     if (haloRef.current) haloRef.current.quaternion.copy(camera.quaternion)
   })
   return (
-    <group position={MOON_POSITION}>
+    <group ref={group} scale={MOON_SCALE}>
       {/* halo: camera-facing additive gradient plane, cool silver-blue;
           the sky lightens smoothly around the moon side of the horizon */}
       <mesh ref={haloRef} geometry={haloGeometry}>
@@ -331,13 +348,17 @@ function Moon() {
           toneMapped={false}
         />
       </mesh>
-      {/* the moon itself: unlit and bright so Bloom makes it glow */}
-      <mesh>
+      {/* the moon itself: unlit and bright so Bloom makes it glow. Transparent
+          + renderOrder -1 so it joins the sorted transparent pass AFTER the
+          haze card (-2, which would otherwise veil it — the card is closer
+          than D=150) and the stars (-3), but before the clouds; depthWrite
+          keeps buildings occluding its lower edge correctly. */}
+      <mesh renderOrder={-1}>
         <sphereGeometry args={[R, 32, 32]} />
-        <meshBasicMaterial color={palette.moon} fog={false} toneMapped={false} />
+        <meshBasicMaterial color={palette.moon} fog={false} toneMapped={false} transparent depthWrite />
       </mesh>
       {/* faint craters on the camera-facing side (one merged mesh) */}
-      <group position={[0, 0, 2.55]}>
+      <group ref={cratersRef} position={cratersPos}>
         <Batched parts={craterParts} />
       </group>
     </group>
@@ -386,7 +407,10 @@ function HazeCard() {
   }, [])
   useEffect(() => () => texture.dispose(), [texture])
   return (
-    <mesh position={[0, 6, 0]}>
+    // renderOrder -2: drawn before the sky moon disc (-1) so the disc covers
+    // it (an opaque disc would be drawn before this transparent card and get
+    // veiled), but after the far stars (-3) so they still fade into the haze
+    <mesh position={[0, 6, 0]} renderOrder={-2}>
       <cylinderGeometry args={[55, 55, 16, 48, 1, true]} />
       <meshBasicMaterial map={texture} transparent depthWrite={false} side={THREE.BackSide} fog={false} />
     </mesh>
@@ -427,7 +451,9 @@ function UpperStars({ count = 1100, radius = 60 }) {
   useEffect(() => () => geometry.dispose(), [geometry])
 
   return (
-    <points geometry={geometry}>
+    // renderOrder -3: before the haze card (-2) so the card still veils the
+    // horizon stars, and before the sky moon disc (-1) so no star dots on it
+    <points geometry={geometry} renderOrder={-3}>
       <pointsMaterial
         size={0.2}
         sizeAttenuation

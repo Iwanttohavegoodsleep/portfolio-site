@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Your Name",
+    "title": "Jose Romualdo Bibera",
     "subtitle": "BS Computer Science, 3rd year",
     "githubUser": "Iwanttohavegoodsleep"
   },
@@ -14,5 +14,158 @@
     "nameTag": "???",
     "sampleLine": "The night keeps its own counsel, and the moon leans close to listen.",
     "advanceLabel": "▼"
+  },
+  "about": {
+    "name": "Jose Romualdo Bibera",
+    "location": "Cebu City, Philippines",
+    "degree": "BS Computer Science",
+    "school": "University of San Carlos"
+  },
+  "education": {
+    "school": "University of San Carlos",
+    "campus": "Talamban, Cebu City",
+    "degree": "Bachelor of Science in Computer Science",
+    "dates": "2024 – Expected Jun 2027",
+    "honors": [
+      "Dean’s List, 2nd Semester, A.Y. 2025–2026"
+    ],
+    "exams": [
+      {
+        "name": "PhilNITS Fundamental IT Engineers (FE) Exam Passer",
+        "date": "Jul 2026"
+      }
+    ]
+  },
+  "projects": [
+    {
+      "name": "Hubas",
+      "context": "NASA Space Apps Challenge 2026, team hackathon project",
+      "date": "Nov 2026",
+      "url": "https://hubas.vercel.app",
+      "tech": [
+        "Python",
+        "TypeScript",
+        "Next.js",
+        "MapLibre GL JS",
+        "Playwright"
+      ],
+      "points": [
+        "Co-built and shipped a live web app that turns NASA-ISRO NISAR satellite radar data into interactive maps, charts and sound, tracking soil water in 101 towns, a dam’s water area and rice crop growth across the 2026 wet season in Cebu and Bohol.",
+        "Wrote Python data pipelines that process NISAR soil moisture files into town-level soil water, coverage and rankings, and validated the results against NASA SMAP satellite data (correlation 0.70).",
+        "Tracked the water area of Malinao Dam from 2015 to 2026 using 48 NISAR and Sentinel-1 radar images, with measurement noise estimates and NASA GPM rainfall for each date.",
+        "Developed the Dam and Rice pages and the town soil water panel in Next.js and TypeScript, and wrote Playwright end-to-end tests for them; contributed 73 commits to the team repository."
+      ]
+    },
+    {
+      "name": "Manga Shelf",
+      "context": "Personal project",
+      "tech": [
+        "C#",
+        "ASP.NET Core",
+        "SQLite",
+        "JavaScript"
+      ],
+      "points": [
+        "Built a responsive web app that imports manga from the AniList GraphQL API and searches saved records by title, creator or genre.",
+        "Implemented asynchronous SQLite storage with parameterized SQL, transactions and upserts to prevent duplicate records, with error handling that keeps local search working when the API is down."
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "group": "Languages",
+      "items": [
+        "Python",
+        "SQL",
+        "TypeScript",
+        "JavaScript",
+        "C#",
+        "C",
+        "Dart",
+        "PHP",
+        "R",
+        "HTML/CSS"
+      ]
+    },
+    {
+      "group": "Machine Learning & Data",
+      "items": [
+        "Hugging Face Transformers",
+        "PyTorch",
+        "scikit-learn",
+        "pandas"
+      ]
+    },
+    {
+      "group": "Web & Frameworks",
+      "items": [
+        "Next.js",
+        "ASP.NET Core",
+        ".NET",
+        "Flutter"
+      ]
+    },
+    {
+      "group": "Databases",
+      "items": [
+        "SQLite",
+        "MySQL",
+        "MariaDB",
+        "Hive"
+      ]
+    },
+    {
+      "group": "Tools",
+      "items": [
+        "Git",
+        "GitHub",
+        "Playwright",
+        "VS Code",
+        "Visual Studio",
+        "Vim"
+      ]
+    }
+  ],
+  "certifications": [
+    {
+      "name": "NASA Space Apps Challenge 2026",
+      "issuer": "NASA",
+      "date": "Nov 2026"
+    },
+    {
+      "name": "Working with Hugging Face",
+      "issuer": "DataCamp",
+      "date": "Oct 2026"
+    },
+    {
+      "name": "Prompt Engineering with the OpenAI API",
+      "issuer": "DataCamp",
+      "date": "Sep 2026"
+    },
+    {
+      "name": "Working with the OpenAI API",
+      "issuer": "DataCamp",
+      "date": "Sep 2026"
+    },
+    {
+      "name": "AI Fluency: Framework & Foundations",
+      "issuer": "Anthropic",
+      "date": "Sep 2026"
+    },
+    {
+      "name": "CCNA: Switching, Routing, and Wireless Essentials",
+      "issuer": "Cisco Networking Academy",
+      "date": "Jan 2026"
+    },
+    {
+      "name": "CCNA: Introduction to Networks",
+      "issuer": "Cisco Networking Academy",
+      "date": "Jun 2025"
+    }
+  ],
+  "contact": {
+    "email": "josebibera12345@gmail.com",
+    "linkedin": "https://www.linkedin.com/in/jose-romualdo-bibera-41244b436",
+    "github": "https://github.com/Iwanttohavegoodsleep"
   }
 }

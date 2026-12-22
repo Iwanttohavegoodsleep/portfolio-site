@@ -76,8 +76,15 @@ function buildCat() {
     p.fromArray(morphPos, i * 3).sub(earABase).applyMatrix4(rotM).add(earABase)
     p.toArray(morphPos, i * 3)
   }
+  // head geometry origin at the pivot. BufferGeometry.translate() does NOT move
+  // morph attributes, so shift the ear-twitch morph by the same offset first;
+  // otherwise every twitch blends the whole head toward a copy ~2 m away.
+  for (let i = 0; i < morphPos.length; i += 3) {
+    morphPos[i] -= HEAD_PIVOT[0]
+    morphPos[i + 1] -= HEAD_PIVOT[1]
+    morphPos[i + 2] -= HEAD_PIVOT[2]
+  }
   merged.morphAttributes.position = [new THREE.BufferAttribute(morphPos, 3)]
-  // head geometry origin at the pivot
   merged.translate(-HEAD_PIVOT[0], -HEAD_PIVOT[1], -HEAD_PIVOT[2])
 
   // --- tail: origin at the end nearest the body (the base) ---

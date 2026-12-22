@@ -1,6 +1,6 @@
 # STATUS: where we are (read by `/catchup`)
 
-Updated: 2026-12-21. Keep this file short (under ~80 lines). Overwrite outdated lines; don't append history.
+Updated: 2026-12-22. Keep this file short (under ~80 lines). Overwrite outdated lines; don't append history.
 
 ## The user
 - 3rd-year BSCS student; this is a resume site for OJT next semester.
@@ -14,10 +14,17 @@ Updated: 2026-12-21. Keep this file short (under ~80 lines). Overwrite outdated 
 - Orca CLI: `$ORCA_CLI_COMMAND` (never bare `orca`). Vibe trust already set for this folder.
 
 ## Decisions made (don't re-ask)
+- Who does what (user, 2026-12-22): Claude does SMALL fixes itself when that's cheaper than a spec; bigger work goes
+  Vibe builds → Antigravity evaluates → Vibe fixes until PASS → user. Claude's fixes get screenshots + `npm run check`,
+  and the next evaluation covers them. Log mistakes in AGENTS.md "Lessons"; keep both files current.
+- Eval size (user: "whatever is most efficient and gets the job done well"): small fix rounds = lean checklist (what
+  changed in detail + quick regression spot-check); big steps (full girl, train, phases) = full evaluation.
+  Batch user feedback into fewer builder rounds.
 - Layout: 3D diorama + visual-novel text box. Stack: see AGENTS.md (three pinned 0.187.0).
 - Palette: "Twilight fade" (`skills/moonlit-style-guide`). NO crimson/red anywhere.
 - Look: anime cel-shaded (toon + outlines), CC0 Quaternius/Poly Haven, no blocky Kenney.
 - Name: horizontal and readable. No "seeking OJT" text.
+- The user's program is 3 years, so "3rd year" + graduating Jun 2027 is correct.
 - Setting: Tsukimidai station by a river with a railway bridge. Spec: `docs/specs/2026-12-21-station-setting-design.md`.
   Final mockup: `mockups/station.html` (http://localhost:5173/mockups/station.html).
 - Scene: OPTION A chosen (polished stage, ±45°, fuller dressing, far city real) + much softer glow. Spec .eval/specs/phase2a-stepC.md.
@@ -25,7 +32,8 @@ Updated: 2026-12-21. Keep this file short (under ~80 lines). Overwrite outdated 
 - Passing train every 2–4 min (random), she watches it; optional sound, off by default.
 - Character: `public/models/character.vrm` (cute, playful, cat-like vampire girl; original, NOT Arcueid).
   Moves between 4–6 spots, expressions, eyes follow cursor. Poses ONLY from ready-made animations
-  (Mixamo ONLY; the user said no VRoid pack). Hand-made poses were rejected as creepy; don't hand-pose.
+  (Mixamo ONLY; no VRoid pack). Hand-made poses were rejected as creepy: only small corrections on top of a clip.
+- Her face (user, 2026-12-22): calm by default, NOT always smiling; mischievous personality = a brief smirk now and then.
 - GitHub contribution graph for user `Iwanttohavegoodsleep` (gold shades).
 - Loop: Claude relays Vibe → Antigravity → Vibe fixes AUTOMATICALLY (no asking between rounds). Only stop for the user
   with a live site to check or a real decision. Workers can't message each other; everything goes through Claude.
@@ -38,28 +46,36 @@ Updated: 2026-12-21. Keep this file short (under ~80 lines). Overwrite outdated 
   then step B (small props, CC0 models, draw-call reduction via instancing).
 - Repo: github.com/Iwanttohavegoodsleep/portfolio-site (public, branch master). Push after each approved phase.
 
+- Resume details (user, 2026-12-22): in `src/content.json`, from ~/Music/Bibera_Resume.pdf. NEVER include the thesis
+  (complaint detection). Phone left out because the repo is public. Don't publish that PDF: it has the thesis.
+
 ## Phases
 - [x] 0 Mockups (palettes, settings, station). [x] 1 Colour test (evaluator PASS).
-- [~] 2 Diorama v1 (2a + 2b test DONE, pushed) (plan approved, in the Claude plan file): 2a station scene (BUILT by Vibe ctx_cd73d66b2d1a; round 2 PASS (.eval/phase2a-eval2-report.md); WAITING for user to view live site;
-  spec .eval/specs/phase2a.md; gaps: orbit ±26° not ±35°, payphone teal #3D5A4A off-palette, no GLB models) → 2b girl (needs animations) → 2c train + GitHub + hotspots. Push after user OKs.
+- [~] 2 Diorama v1: 2a station scene + 2b girl/cat test done and pushed (21e615c). Now 2b fix 3 (see Next step), then
+  sleeping cat, lighter phone girl, full 2b, 2c (train + GitHub + hotspots). Push after the user OKs.
 - [ ] 3 VN text box + sections. [ ] 4 Plain view + resume PDF + mobile. [ ] 5 Polish (deploy only if asked).
 
 ## Waiting on the user
-- Look at the cat + moved poles live. Then: go-ahead for full 2b (5 spots, teleport, reactions).
-  (Mixamo FBX clips in `~/Downloads/animations/`, X Bot rig; ignore `vroid/`.)
+- Their better project list: the two in content.json (Hubas, Manga Shelf) are stand-ins they want to replace.
+- Look at the girl live, OK the commit + push. Is their resume email OK in the public repo?
+- Click-her spots: proposed sign, shelter bench next to the cat, standing by the vending machine.
+- Keep PyTorch / scikit-learn / pandas / Hugging Face in skills, or drop them with the thesis?
 
 ## Known loose ends
-- Shrink `character.vrm` (19.8 MB) to under 6 MB with `npx @gltf-transform/cli`.
 - Delete `public/preview/character.html` before deploy (dev-only).
 
 ## Running things
 - If :5173 shows a blank page after a worker edit, `touch` the file: Vite can miss a worker's last save.
-- Dev server: `npm run dev -- --port 5173 --strictPort` in Orca terminal "site dev server". Check it's alive before linking.
+- Dev server: `npm run dev -- --port 5173 --strictPort --bypass-lock` in Orca terminal "site dev server" (bypass needed
+  while a worker runs its own :5174). Check it's alive before linking.
 - Screenshots: puppeteer-core in /tmp/pwcheck (may be gone after reboot), Chromium in ~/.cache/ms-playwright, `--no-sandbox`.
 - Evaluator/builder reports: `.eval/` (gitignored).
 
 ## Next step
-Phase 2a + 2b test + fix 1 COMMITTED + PUSHED (145 calls, 95.7k tris; checked by me on :5173, fix 1 not by Antigravity).
-Next: full 2b (girl at 5 spots, blink-teleport, click reactions; uses remaining Mixamo clips) → 2c (train, GitHub, hotspots).
-Before 2c: free triangle budget (girl = 55k of 95.7k; 5 draw calls headroom).
-Leftover: moon can touch top HUD at combined camera extremes (user not asked yet; suggest a slightly smaller moon).
+1. Girl rework PASSED the Antigravity eval (2026-12-22, .eval/phase2b-girl-rework-report.md), nothing left to fix.
+2. NOW: waiting for the user's look at :5173 and their OK to commit + push (public repo: ask about the resume email).
+3. Then: .eval/specs/phase2b-cat-model.md (model READY at public/models/props/sleeping-cat.glb; note: it is unlit, so
+   darken it for night, and its outline is dark red, so recolour it), .eval/specs/phase2b-mobile-girl.md.
+4. Then full 2b. User idea (2026-12-22): click her → quick emote (smirk/wink) → slow fade out → fades in at another
+   spot. Each spot needs its own good pose. Show the spot list before building → 2c (train, GitHub, hotspots).
+State now: last commit 21e615c (pushed); everything since is uncommitted. Moon = sky object elev 1° (fix 2).

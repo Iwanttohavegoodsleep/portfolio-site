@@ -157,16 +157,29 @@ function makeRnd(seed) {
 
 const rnd = makeRnd(11)
 
-// shimmering moon reflection column down the middle of the river
-const shimmerDefs = Array.from({ length: 7 }, (_, i) => ({
-  x: 5.05 + (rnd() - 0.5) * 0.7,
-  z: -0.6 + i * 0.8,
-  w: 0.07 + rnd() * 0.09,
-  l: 0.3 + rnd() * 0.35,
-  base: 0.26 + rnd() * 0.16,
-  speed: 1.1 + rnd() * 1.7,
-  phase: rnd() * Math.PI * 2,
-}))
+// Phase 2b fix 2: the moon is now a sky object at a fixed direction (MOON_DIR,
+// azimuth ~210.6deg, screen x ~613 at the default view). Its reflection lies on
+// the line from the default camera along MOON_DIR's horizontal projection; the
+// visible water nearest that line (verified by projecting the water grid
+// against the HUD rects on desktop + mobile) is the front-water patch at world
+// x -0.6..1.8, z 5.36..6.3, which projects just above the VN box, directly
+// below the moon. The old channel column (x 5.05) and front column (x -3.2)
+// are replaced by streaks in that patch. RNG call counts per streak are
+// unchanged, so every amber streak keeps its exact step-A position.
+const MOON_REFL_PATCH = [
+  [1.5, 5.45], [1.1, 5.6], [0.7, 5.45], [1.3, 5.8], [0.9, 5.95], [0.5, 5.7], [1.7, 5.65],
+]
+
+// shimmering moon reflection column in the patch below the moon
+const shimmerDefs = MOON_REFL_PATCH.map(([bx, bz]) => {
+  const j = (rnd() - 0.5) * 0.3
+  const w = 0.07 + rnd() * 0.09
+  const l = 0.3 + rnd() * 0.35
+  const base = 0.26 + rnd() * 0.16
+  const speed = 1.1 + rnd() * 1.7
+  const phase = rnd() * Math.PI * 2
+  return { x: bx + j, z: bz + j * 0.6, w, l, base, speed, phase }
+})
 
 // amber reflections under the bridge and near the path lamps
 const amberStreakDefs = [
@@ -197,17 +210,21 @@ const amberStreakDefs = [
 ]
 
 // --- front water (step C): the river turns along the front. These consume
-// RNG only after every original streak above, so the channel streaks keep
-// their exact step-A/B positions. ---
-const frontShimmerDefs = Array.from({ length: 5 }, (_, i) => ({
-  x: -3.2 + (rnd() - 0.5) * 1.6,
-  z: 5.7 + i * 0.55,
-  w: 0.08 + rnd() * 0.1,
-  l: 0.3 + rnd() * 0.4,
-  base: 0.22 + rnd() * 0.14,
-  speed: 1.0 + rnd() * 1.6,
-  phase: rnd() * Math.PI * 2,
-}))
+// RNG only after every original streak above, so the amber streaks below keep
+// their exact step-A/B positions. Phase 2b fix 2: repurposed as the near half
+// of the moon reflection patch below the moon. ---
+const FRONT_REFL_PATCH = [
+  [0.3, 5.5], [-0.1, 5.65], [0.7, 6.15], [0.1, 6.05], [-0.3, 5.85],
+]
+const frontShimmerDefs = FRONT_REFL_PATCH.map(([bx, bz]) => {
+  const j = (rnd() - 0.5) * 0.3
+  const w = 0.08 + rnd() * 0.1
+  const l = 0.3 + rnd() * 0.4
+  const base = 0.22 + rnd() * 0.14
+  const speed = 1.0 + rnd() * 1.6
+  const phase = rnd() * Math.PI * 2
+  return { x: bx + j, z: bz + j * 0.6, w, l, base, speed, phase }
+})
 
 const frontAmberStreakDefs = [-6.8, -3.8, -0.8, 2.2].flatMap((lx) =>
   Array.from({ length: 3 }, (_, i) => ({
@@ -227,11 +244,10 @@ const allShimmerDefs = [...shimmerDefs, ...frontShimmerDefs]
 // geometry; per-streak colour*opacity baked into vertex colours
 const staticStreaksGeometry = (() => {
   const defs = [
-    { x: 5.05, z: 1.4, w: 0.34, l: 3.2, color: palette.moon, opacity: 0.06 },
-    { x: 5.05, z: 3.6, w: 0.3, l: 2.4, color: palette.moon, opacity: 0.05 },
-    // front water: soft moon column + path-lamp reflections
-    { x: -3.2, z: 6.4, w: 0.4, l: 3.0, color: palette.moon, opacity: 0.05 },
-    { x: -2.6, z: 8.2, w: 0.3, l: 2.2, color: palette.moon, opacity: 0.04 },
+    // soft moon under-glows in the reflection patch below the moon
+    { x: 1.2, z: 5.7, w: 0.6, l: 1.4, color: palette.moon, opacity: 0.06 },
+    { x: 0.6, z: 5.5, w: 0.5, l: 1.0, color: palette.moon, opacity: 0.05 },
+    { x: 0.9, z: 6.0, w: 0.45, l: 0.9, color: palette.moon, opacity: 0.04 },
     ...amberStreakDefs,
     ...frontAmberStreakDefs,
   ]

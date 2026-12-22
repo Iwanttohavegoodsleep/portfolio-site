@@ -168,7 +168,7 @@ body {
   .hud-title {
     top: 14px;
     left: 16px;
-    max-width: calc(100% - 150px);
+    max-width: calc(100% - 32px);
   }
 
   .hud-title h1 {
@@ -180,7 +180,7 @@ body {
   }
 
   .hud-links {
-    top: 16px;
+    top: 64px; /* below the name, which needs the full width */
     right: 14px;
     gap: 14px;
   }

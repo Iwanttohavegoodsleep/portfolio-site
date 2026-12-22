@@ -13,7 +13,8 @@
 ## 3D scene
 - All station/scene geometry — including the phase 2a step B props (bicycle, potted
   plants, bins, notice board, boxes, cat, reeds, stepping stones) — is built from
-  three.js primitives in `src/components/scene/`; no external models are used.
+  three.js primitives in `src/components/scene/`; no external models are used
+  except the ones listed below.
   Palette: "Midnight blue" (see `src/theme.js` and `skills/moonlit-style-guide/SKILL.md`).
 
 ## Main character model
@@ -23,9 +24,16 @@
   https://hub.vroid.com/license?allowed_to_use_user=everyone&characterization_allowed_user=everyone&corporate_commercial_use=allow&credit=unnecessary&modification=allow&personal_commercial_use=profit&redistribution=allow&sexual_expression=disallow&version=1&violent_expression=allow
 - Loaded with **@pixiv/three-vrm** (MIT licence, (c) pixiv). https://github.com/pixiv/three-vrm
 
+## Cat model
+- `models/props/sleeping-cat.glb`: **"Sleeping Cat"** by **Psu** (Sketchfab), licensed under
+  **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). **Credit required.**
+  https://sketchfab.com/3d-models/sleeping-cat-3f7608e2b6b248bf83db09fb21125c2b
+
 ## Character animation
-- `animations/happy-idle.fbx`: **Mixamo** animation (Adobe Mixamo, free to use in projects,
+- `animations/sitting-idle.fbx`: **Mixamo** animation (Adobe Mixamo, free to use in projects,
   no redistribution of the raw file outside this site). https://www.mixamo.com
+  Used as the sitting base pose on the station name board; the leg swing, body
+  motion and hand placement on top of it are procedural (src/components/scene/Character.jsx).
 - Mixamo → VRM retargeting: `src/lib/loadMixamoAnimation.js` + `src/lib/mixamoVRMRigMap.js`,
   copied from the official three-vrm examples (`packages/three-vrm/examples/humanoidAnimation/`,
   **MIT licence**, (c) pixiv). https://github.com/pixiv/three-vrm

@@ -5,7 +5,27 @@
 // stays only on lamps, lit windows, the vending machine and the gold line.
 // Every visible colour in the scene and UI is defined here once.
 
-export const MOON_POSITION = [-6.0, 3.0, -16]
+// Moon as a sky object (phase 2b fix 2): a fixed world direction, placed each
+// frame at camera.position + MOON_DIR * MOON_DIST (see Sky.jsx) so it never
+// parallaxes like a nearby balloon and can never sit among the ground objects.
+// Azimuth = default view azimuth (atan2(-6, -12.5) = 205.6deg, from the OFFSET
+// in App.jsx) + 5deg toward screen-left; elevation 1.0deg — about the highest
+// that keeps the full disc on screen at the default view (the camera pitches
+// down 15.3deg, fov 42deg) while staying above the true horizon at the lowest
+// allowed camera tilt (polar 1.45 -> pitch 7deg).
+const MOON_AZ = (210.64 * Math.PI) / 180
+const MOON_EL = (1.0 * Math.PI) / 180
+export const MOON_DIR = [
+  Math.cos(MOON_EL) * Math.sin(MOON_AZ),
+  Math.sin(MOON_EL),
+  Math.cos(MOON_EL) * Math.cos(MOON_AZ),
+]
+export const MOON_DIST = 150 // inside the camera far plane (300)
+// On-screen angular radius ~4.9deg, matching the old near moon (R 2.7 at ~30
+// units). World radius = MOON_DIST * tan(4.9deg); scale is vs disc R = 2.7.
+export const MOON_SCALE = (MOON_DIST * Math.tan((4.9 * Math.PI) / 180)) / 2.7
+// Directional moonlight keeps its old fixed direction (lighting unchanged).
+export const MOON_LIGHT_POSITION = [-6.0, 3.0, -16]
 
 export const palette = {
   id: 'midnight-blue',
