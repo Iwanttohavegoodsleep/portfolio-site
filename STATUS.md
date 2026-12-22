@@ -35,7 +35,7 @@ Updated: 2026-12-22. Keep this file short (under ~80 lines). Overwrite outdated 
   Moves between 4–6 spots, expressions, eyes follow cursor. Poses ONLY from ready-made animations
   (Mixamo ONLY; no VRoid pack). Hand-made poses were rejected as creepy: only small corrections on top of a clip.
 - Her face (user, 2026-12-22): calm by default, NOT always smiling; mischievous personality = a brief smirk now and then.
-- GitHub contribution graph for user `Iwanttohavegoodsleep` (gold shades).
+- GitHub contribution graph for user `Iwanttohavegoodsleep` (gold shades), shown on the station's departure board.
 - Loop: Claude relays Vibe → Antigravity → Vibe fixes AUTOMATICALLY (no asking between rounds). Only stop for the user
   with a live site to check or a real decision. Workers can't message each other; everything goes through Claude.
 - Checks: `npm run check` (scripts/check.mjs, Playwright, real RTX 3050 GPU headless). Limits ≤150 draw calls,
@@ -55,7 +55,8 @@ Updated: 2026-12-22. Keep this file short (under ~80 lines). Overwrite outdated 
 - [ ] 3 VN text box + sections. [ ] 4 Plain view + resume PDF + mobile. [ ] 5 Polish (deploy only if asked).
 
 ## Waiting on the user
-- Their better project list: the two in content.json (Hubas, Manga Shelf) are stand-ins they want to replace.
+- OK on the station look, and whether to commit it. (Better projects are still being made: keep Hubas and Manga Shelf in content.json as stand-ins, don't ask again;
+  the user will say when new ones are ready.)
 
 ## Known loose ends
 - Delete `public/preview/character.html` before deploy (dev-only).
@@ -74,14 +75,13 @@ Updated: 2026-12-22. Keep this file short (under ~80 lines). Overwrite outdated 
   to renew or move it (~$12/yr elsewhere). Plan: free Cloudflare Pages (25 MiB per file; our biggest is ~19 MB), not set up.
 - Before deploy, ask to remove unused `character-elizabeth.vrm`.
 
-## Next step: the click feature (user OK'd; nothing built yet)
-Click her → quick smirk or wink → slow fade out → fades in at the next spot → back round to the sign.
-1. Spots: sign (now) → shelter bench next to the cat (sitting) → standing by the vending machine.
-   Clips: `public/animations/sitting-idle.anim` for both sitting spots, `standing-idle.anim` (not used yet) for standing.
-2. `src/components/scene/Character.jsx` is built for the sign only: `SPOTS` has one entry, and the hand IK, `POSE` (legs,
-   skirt), `SWING` and `BODY` assume she sits there. Make those per spot; the sign must look exactly as it does now.
-   On the bench her feet should rest on the floor (no leg swing). Her position beside the cat: cat is at [-1.72, 0.985, -0.74].
-3. FIRST show the user rough bench + vending machine poses, then fine-tune. Check skin, hands, contact, both models.
-4. More clips if needed: ~/Downloads/animations (waving, bashful, blow-kiss, leaning-wall…), convert with
-   `scripts/convert-animation.mjs`. Never commit raw .fbx. The old sitting-idle.fbx is still in git history: ask before rewriting it.
-5. Then Antigravity evaluates → user looks → ask to commit → 2c.
+## Next step: WAITING for the user's OK on the station look (in the real scene, NOT committed)
+User chose (2026-12-22) mockup C's open layout with B's wood, tiles and paper, then asked for a lit commit board and a more real
+Japanese station. Done: station house (`StationHouse.jsx`), signs and lit board (`signs.jsx`), edge tiles, blossom tree, shelter
+ends fixed, plain colours merged into one material (`batch.jsx`). Check PASS: 125 draw calls, 97k triangles (limit 100k!), 60 fps.
+1. Dev switches: `?names` shows section labels, `?spot=bench|board|lamppost` moves her. Shots: `.eval/tools/` spots, draft, quick, close.
+2. Left on the look: real GitHub data (squares in `signs.jsx` are copied by eye), phone framing (station small), one track pole
+   crosses the name sign from straight in front.
+3. Then build: hover glow + names, click an object -> text box, click her -> smirk/wink -> fade -> next spot (`dim` is per spot and
+   set once at load, so it must become switchable). Full evaluator round before the phase is called done.
+4. Never commit raw .fbx; old sitting-idle.fbx is in git history: ask before rewriting it.

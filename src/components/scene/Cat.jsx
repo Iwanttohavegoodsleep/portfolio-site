@@ -11,7 +11,7 @@ import { gradientMap, toonMaterial } from './toon.jsx'
 // 3 draw calls: cat, its painted outline shell, and the z's (one instanced mesh).
 // ---------------------------------------------------------------------------
 
-const SEAT = [-1.72, 0.985, -0.74] // on the bench seat
+const SEAT = [-1.92, 0.865, -0.74] // on the bench seat
 const SCALE = 0.19 // model is ~2 units wide -> ~0.38 m
 const TURN = -0.55 // sleeping face towards the visitor
 const BREATH = 3.6 // seconds

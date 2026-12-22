@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { toCreasedNormals } from 'three-stdlib'
-import { Ink } from './toon.jsx'
+import { Ink, gradientMap } from './toon.jsx'
 
 // ---------------------------------------------------------------------------
 // Static-geometry batching (phase 2a step B): draw calls 513 -> <= 150.
@@ -25,6 +25,9 @@ export const geo = {
   plane: (w, h) => new THREE.PlaneGeometry(w, h),
   ico: (r, detail = 0) => new THREE.IcosahedronGeometry(r, detail),
   circle: (r, seg = 20) => new THREE.CircleGeometry(r, seg),
+  // a flat outline ([x, y] points) pushed `d` deep along z, centred on z = 0
+  prism: (points, d) =>
+    new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2),
   torus: (r, tube, radialSeg = 8, tubularSeg = 16) => new THREE.TorusGeometry(r, tube, radialSeg, tubularSeg),
 }
 
@@ -93,13 +96,27 @@ const _s = new THREE.Vector3()
 // face normals (the crease was applied to a copy for the outline hull only).
 // We bake that in per part, then RE-INDEX each merged geometry (mergeVertices)
 // so the <Ink> below always creases a copy and never touches base normals.
+//
+// Plain painted parts (toon material with only a colour) all share ONE material:
+// the colour is baked into the vertices, so a new colour costs no extra draw call.
+const paintedMaterial = new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap })
+const isPlain = (m) =>
+  m.isMeshToonMaterial && !m.map && !m.flatShading && !m.transparent && m.side === THREE.FrontSide && m.emissive.getHex() === 0
+function bakeColor(g, c) {
+  const a = new Float32Array(g.attributes.position.count * 3)
+  for (let i = 0; i < a.length; i += 3) c.toArray(a, i)
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3))
+}
+
 export function batchParts(parts) {
   const groups = new Map()
   for (const p of parts) {
-    const key = `${p.material.uuid}|${p.ink}`
+    const plain = isPlain(p.material)
+    const material = plain ? paintedMaterial : p.material
+    const key = `${material.uuid}|${p.ink}`
     let g = groups.get(key)
     if (!g) {
-      g = { material: p.material, ink: p.ink, geometries: [] }
+      g = { material, ink: p.ink, geometries: [] }
       groups.set(key, g)
     }
     const g2 = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone()
@@ -108,6 +125,7 @@ export function batchParts(parts) {
     _q.setFromEuler(_e)
     _m.compose(_p.set(p.pos[0], p.pos[1], p.pos[2]), _q, _s.set(p.scale[0], p.scale[1], p.scale[2]))
     g2.applyMatrix4(_m)
+    if (plain) bakeColor(g2, p.material.color)
     g.geometries.push(g2)
   }
   const out = []

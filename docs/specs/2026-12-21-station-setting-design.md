@@ -17,11 +17,17 @@ The setting is **in the city, but with the calm of the countryside**: not empty,
   **lamp-lit walking path** on top. The **last train** crosses the bridge, its lit windows reflected in the water.
 - **Life:** fireflies over the bank, moon and lamp reflections in the river.
 
-## Clickable sections
+## Layout update (user, 2026-12-22): replaces the objects, sections and spots below
+Open countryside platform (mockup C) in dark wood, roof tiles and paper (mockup B); no big canopy, no vending machine.
+Left to right: name board = About · phone = Contact · lamp post · timetable = Education · tiled shelter = Projects ·
+departure board with the commit graph = GitHub · lockers under it = Skills · stamp stand = Certificates.
+Her spots: name board, bench by the cat, on the departure board, leaning on the lamp post.
+
+## Clickable sections (old)
 About = station name board · Projects = wooden shelter · Education = timetable · GitHub = vending machine ·
 Contact = phone · Skills = lamp post.
 
-## Her spots (she moves between them)
+## Her spots, old (she moves between them)
 Platform edge by the vending machine · the bench · on top of the station sign · sitting on the riverbank slope ·
 walking the river path. (Ready-made Mixamo animations only; see `skills/r3f-diorama`.)
 

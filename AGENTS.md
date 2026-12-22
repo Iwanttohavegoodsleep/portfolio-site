@@ -43,8 +43,8 @@ automatically, without stopping for the user between rounds.
 
 ## Site map
 Setting: Tsukimidai station by a river (see `docs/specs/2026-12-21-station-setting-design.md`).
-Scene object → section: name board = About, shelter = Projects, timetable = Education,
-vending machine = GitHub, phone = Contact, lamp post = Skills.
+Scene object → section, left to right: name board = About, phone = Contact, timetable = Education, shelter = Projects,
+departure board = GitHub (commit graph), lockers = Skills, stamp stand = Certificates. Nothing may stand in front of these.
 These are always visible: **[Resume PDF]** (`public/resume.pdf`) and **[Plain view]** (simple readable HTML
 page of the same content, for slow devices and recruiters).
 

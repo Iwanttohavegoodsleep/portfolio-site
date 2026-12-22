@@ -48,11 +48,9 @@ function localMatrix(pos, rot = [0, 0, 0]) {
 export const propParts = (() => {
   const parts = []
 
-  // ---- bicycle leaning on the lamp post (platform top y = 0.5) ----
-  // (the back-fence line is occluded by the platform from the default
-  // camera, so the bike leans on the lamp post at the front edge instead)
+  // ---- bicycle at the quiet right end, by the departure board (platform top y = 0.5) ----
   {
-    const base = new THREE.Matrix4().makeTranslation(-4.97, 0.5, 0.98)
+    const base = new THREE.Matrix4().makeTranslation(2.62, 0.5, -0.75)
     base.multiply(new THREE.Matrix4().makeRotationX(0.18)) // lean toward +z, against the post
     const add = (geometry, material, pos, rot = [0, 0, 0], ink = 0) =>
       parts.push(bakedPart(geometry, material, new THREE.Matrix4().multiplyMatrices(base, localMatrix(pos, rot)), ink))
@@ -96,39 +94,15 @@ export const propParts = (() => {
       parts.push(part(geo.ico(r * s, 0), M.foliage, [x + ox * s, 0.5 + oy * s, z + oz * s], { scale: [1, 0.8, 1] }))
     }
   }
-  pot(-7.05, 1.15)
-  pot(-0.02, 1.2, 0.9)
-  pot(-2.6, 1.15, 0.85)
-
-  // ---- trash / recycling bin pair next to the vending machine ----
-  const bin = (x, z, bodyMat) => {
-    parts.push(part(geo.box(0.2, 0.26, 0.2), bodyMat, [x, 0.63, z], { ink: 0.015 }))
-    parts.push(part(geo.box(0.22, 0.03, 0.22), M.metal, [x, 0.775, z], { ink: 0.01 }))
-    parts.push(part(geo.box(0.1, 0.03, 0.02), M.ink, [x, 0.74, z + 0.1]))
-  }
-  bin(1.62, -0.32, M.wallShade)
-  bin(1.88, -0.32, M.concrete)
-
-  // ---- small blank notice board at the shelter's front-right corner,
-  // angled toward the default camera ----
-  {
-    const base = new THREE.Matrix4().makeTranslation(-0.1, 0.5, 0.15)
-    base.multiply(new THREE.Matrix4().makeRotationY(0.44))
-    const add = (geometry, material, pos, rot = [0, 0, 0], ink = 0) =>
-      parts.push(bakedPart(geometry, material, new THREE.Matrix4().multiplyMatrices(base, localMatrix(pos, rot)), ink))
-    for (const lx of [-0.19, 0.19]) {
-      add(geo.cyl(0.018, 0.02, 0.6, 6), M.woodDark, [lx, 0.3, 0], [0, 0, 0], 0.012)
+  pot(-2.75, 0.35, 1.2)
+  pot(-0.3, 0.35, 1.1)
+  pot(2.3, 0.1, 1.2)
+  // shrubs behind the platform pieces fill the gaps between the groups
+  for (const [x, z, k] of [[-7.2, -1.15, 1], [-5.6, -1.2, 1.2], [-4.3, -1.2, 1.3], [-4.0, -1.05, 0.8], [-2.75, -1.2, 1.1], [-0.3, -1.2, 1.2], [1.2, -1.2, 0.9], [2.6, -1.25, 1.2]]) {
+    for (const [ox, oy, r] of [[0, 0.2, 0.24], [0.22, 0.14, 0.18], [-0.2, 0.13, 0.17]]) {
+      parts.push(part(geo.ico(r * k, 1), M.foliage, [x + ox * k, 0.5 + oy * k, z], { ink: 0.012 }))
     }
-    add(geo.box(0.46, 0.3, 0.03), M.wood, [0, 0.47, 0], [0, 0, 0], 0.01)
-    // blank paper shapes (no readable text); thin boxes so the ink outline
-    // has volume (a plane's outline hull would z-fight)
-    add(geo.box(0.13, 0.17, 0.004), M.boardCream, [-0.1, 0.48, 0.017], [0, 0, 0], 0.012)
-    add(geo.box(0.11, 0.14, 0.004), M.boardCream, [0.09, 0.45, 0.017], [0, 0, 0.06], 0.012)
   }
-
-  // ---- a couple of cardboard boxes (cool-toned, no brown) ----
-  parts.push(part(geo.box(0.22, 0.2, 0.22), M.wood, [1.28, 0.6, -0.18], { rot: [0, 0.3, 0], ink: 0.01 }))
-  parts.push(part(geo.box(0.17, 0.15, 0.17), M.wood, [1.31, 0.775, -0.15], { rot: [0, -0.2, 0], ink: 0.01 }))
 
   // ---- sleeping cat: pulled out of the static batch into Cat.jsx
   // (phase 2b: it breathes, flicks its tail/ears and lifts its head) ----

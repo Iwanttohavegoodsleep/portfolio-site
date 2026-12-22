@@ -6,6 +6,7 @@ import { bridgeStaticParts } from './Bridge.jsx'
 import { riverStaticParts } from './River.jsx'
 import { townStaticParts } from './Town.jsx'
 import { propParts } from './Props.jsx'
+import { stationHouseParts, blossomParts } from './StationHouse.jsx'
 
 // All static scenery from every scene file, merged into ONE batched group:
 // one draw call per (shared material, outline thickness) pair instead of one
@@ -17,18 +18,19 @@ const ALL_STATIC_PARTS = [
   ...riverStaticParts,
   ...townStaticParts,
   ...propParts,
+  ...stationHouseParts,
+  ...blossomParts,
 ]
 
 export default function Scenery() {
   return (
     <>
       <Batched parts={ALL_STATIC_PARTS} />
-      {/* one real warm light for the platform (was inside Station's canopy);
-          kept below the shelter roof line so it doesn't pool on rooftops */}
-      <pointLight position={[-1.4, 1.9, -0.3]} color={palette.lampLight} intensity={5} distance={5} decay={2} />
-      {/* the lamp post at the right end of the platform (Station.jsx); a bit in
-          front of the lantern so it doesn't burn out its own arm and the sign */}
-      <pointLight position={[3.1, 2.2, 1.75]} color={palette.platformLight} intensity={7} distance={6} decay={2} />
+      {/* the shelter's ceiling lamp (bulb in Station.jsx); in front of the
+          bench and below the roof, so it doesn't burn out the wall, the posters or her */}
+      <pointLight position={[-1.6, 1.75, 0.15]} color={palette.lampLight} intensity={2.5} distance={5} decay={2} />
+      {/* the bulbs under the departure board */}
+      <pointLight position={[1.2, 1.7, 0.3]} color={palette.platformLight} intensity={2} distance={5} decay={2} />
     </>
   )
 }

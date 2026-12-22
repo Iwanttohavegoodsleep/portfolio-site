@@ -15,10 +15,8 @@ import { PointerTracker } from './pointer.js'
 // after vrm.update() each frame. Random blinks; calm face, with an occasional smirk.
 //
 // Phase 2b fix 3: she sits on the top edge of the station name board (the
-// "about" group in Station.jsx at [1.5, 0.5, 0.75]; dark frame top y=2.07
-// spanning z 0.695..0.745, cream board top y=2.02, board front face z=0.785,
-// posts at x=0.7/2.3 topping out at y=2.0) as one entry of a spawn-spot list.
-// She sits toward the LEFT end (x~0.8) so her hanging legs project clear of
+// "about" group in Station.jsx) as one entry of a spawn-spot list.
+// She sits toward the LEFT end so her hanging legs project clear of
 // the 月見台 text (world x 0.96..2.04) from the default view. On top of the
 // sitting clip, additive raw-bone corrections (same group-space delta pattern
 // as the gaze) keep the pose modest and natural:
@@ -53,21 +51,65 @@ const VRM_URL = pickVrmUrl()
 
 // Spawn spots (phase 2b fix 3): position = group origin, rotation = yaw in
 // radians (null = face the initial camera, computed at mount), clip =
-// converted .anim url. Only this spot is used now; more can be added here later (the
-// full phase 2b adds spot switching + teleport).
+// converted .anim url. Per spot: hands = plant palms on the rail with IK, swing =
+// dangling-leg swing, legs = fixed leg correction in degrees (x per joint, or
+// null), skirt = seated drape (off = cloth physics), body = BODY overrides.
 const SPOTS = [
   {
     name: 'nameboard',
     // In the sitting-idle pose the firm seat contact is ~0.30-0.35 above
     // the group origin and the knees are ~0.33 forward of it, so this
     // origin rests her seat on the frame top (y=2.07) with the shins
-    // hanging in front of the board face (z=0.785), clear of the posts.
-    position: [0.8, 1.75, 0.71],
+    // hanging in front of the board face, clear of the posts.
+    position: [-7.1, 1.75, -0.24],
     rotation: 0, // square to the board, so both hands can rest on its top edge
     clip: '/animations/sitting-idle.anim',
+    hands: true,
+    swing: true,
+    skirt: true,
+    body: {},
+  },
+  {
+    name: 'bench',
+    // shelter bench (seat top y=0.865, z -0.95..-0.55), right of the sleeping cat
+    position: [-1.2, 0.545, -0.77],
+    rotation: 0.2,
+    clip: '/animations/sitting-idle.anim',
+    hands: false,
+    swing: false,
+    legs: { upper: 0, lower: 0, foot: 0 },
+    skirt: true,
+    body: { lean: 0, shoulderDrop: 0, legTwist: 0, sway: 1.2 },
+    dim: 0.8,
+  },
+  {
+    name: 'board',
+    // on the departure board's cap rail (top y=2.695, same shape as the sign's)
+    position: [0.3, 2.32, -0.62],
+    rotation: 0.2,
+    clip: '/animations/sitting-idle.anim',
+    hands: true,
+    swing: true,
+    skirt: true,
+    body: {},
+  },
+  {
+    name: 'lamppost',
+    // leaning back against the lamp post (pole at x=-4.05, z=0.75)
+    position: [-3.87, 0.5, 0.82],
+    rotation: 0.9,
+    clip: '/animations/leaning-wall.anim',
+    hands: false,
+    swing: false,
+    legs: null,
+    skirt: false,
+    body: { lean: 0, shoulderDrop: 0, legTwist: 0, sway: 0.6 },
+    dim: 0.36,
   },
 ]
-const SPOT = SPOTS[0]
+// Dev override: ?spot=bench, ?spot=board or ?spot=lamppost
+const SPOT =
+  (import.meta.env.DEV && SPOTS.find((s) => s.name === new URLSearchParams(location.search).get('spot'))) || SPOTS[0]
 const POS = SPOT.position
 const CLIP_URL = SPOT.clip
 const TARGET_H = 1.45 // metres; the scene is ~1 unit = 1 m (bench seat 0.45, vending machine 1.7)
@@ -150,6 +192,8 @@ const BODY = {
   headTilt: 3.5,
   smirkTilt: 7, // playful head tilt with the smirk
 }
+
+Object.assign(BODY, SPOT.body)
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
@@ -443,6 +487,11 @@ export default function Character() {
         // glow" from the 2b test. Scale it down so she is lit by the scene
         // (moon + lamps) only. A/B: .eval/stepC-emis-*.png
         if (m.emissive) m.emissive.multiplyScalar(0.12)
+        // spots close to a lamp: she reflects less, instead of dimming the lamp
+        if (SPOT.dim) {
+          m.color?.multiplyScalar(SPOT.dim)
+          m.uniforms?.shadeColorFactor?.value.multiplyScalar(SPOT.dim)
+        }
         // Cloth wins depth ties against the skin it lies on (the drape
         // presses panels close to the body; without this, isolated pixels
         // of skin speckle through at extreme close zoom — phase 2b fix 3).
@@ -707,7 +756,7 @@ export default function Character() {
 
     // ---- hands planted on the cap rail (two-bone IK, eased in over ~1 s) ----
     st.poseBlend += (1 - st.poseBlend) * (1 - Math.exp(-3 * dt))
-    if (armBones.lHand && armBones.rHand) {
+    if (SPOT.hands && armBones.lHand && armBones.rHand) {
       solveArm(ik, g, armBones.lUpper, armBones.lLower, armBones.lHand, fingerBones[0], 1, st.poseBlend)
       solveArm(ik, g, armBones.rUpper, armBones.rLower, armBones.rHand, fingerBones[1], -1, st.poseBlend)
     }
@@ -728,7 +777,18 @@ export default function Character() {
       st.phL += dt * ((2 * Math.PI) / SWING.kneePeriod[0]) * st.moodSpeed
       st.phR += dt * ((2 * Math.PI) / SWING.kneePeriod[1]) * st.moodSpeed
 
-      for (const [upper, lower, foot, ph, kneeAmp, i] of [
+      if (!SPOT.swing && SPOT.legs) {
+        for (const [upper, lower, foot, i] of [
+          [legBones.lUpper, legBones.lLower, legBones.lFoot, 0],
+          [legBones.rUpper, legBones.rLower, legBones.rFoot, 1],
+        ]) {
+          spinGroup(upper, SPOT.legs.upper * D2R, POSE.adductUpperY[i] * D2R, 0)
+          spinGroup(lower, SPOT.legs.lower * D2R, POSE.adductLowerY[i] * D2R, 0)
+          spinGroup(foot, SPOT.legs.foot * D2R, 0, 0)
+        }
+      }
+
+      if (SPOT.swing) for (const [upper, lower, foot, ph, kneeAmp, i] of [
         [legBones.lUpper, legBones.lLower, legBones.lFoot, st.phL, SWING.kneeAmp[0], 0],
         [legBones.rUpper, legBones.rLower, legBones.rFoot, st.phR, SWING.kneeAmp[1], 1],
       ]) {
@@ -757,7 +817,7 @@ export default function Character() {
     // bone from its captured rest TRS first — this neutralizes the spring
     // for these bones and makes the drape fully deterministic — then apply
     // the corrections procedurally.
-    if (skirtBones.L.Front[0]) {
+    if (SPOT.skirt && skirtBones.L.Front[0]) {
       for (const side of ['L', 'R']) {
         for (const chain of ['Front', 'Side', 'Back']) {
           for (const bone of skirtBones[side][chain]) {

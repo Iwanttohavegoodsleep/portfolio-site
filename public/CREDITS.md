@@ -42,3 +42,5 @@
 ## Backup character model
 - `models/character-elizabeth.vrm`: **"Elizabeth"** by **soraa** (VRoid Hub). **Credit required** if used.
   https://hub.vroid.com/license?allowed_to_use_user=everyone&characterization_allowed_user=everyone&corporate_commercial_use=allow&credit=necessary&modification=allow&personal_commercial_use=profit&redistribution=allow&sexual_expression=allow&version=1&violent_expression=allow
+
+- `public/fonts/station-signs.ttf`: Shippori Mincho (subset with only the sign letters), from Google Fonts, SIL Open Font License 1.1.

@@ -12,11 +12,12 @@ import { RiverFx } from './components/scene/River'
 import Atmosphere from './components/scene/Atmosphere'
 import Cat from './components/scene/Cat'
 import Character from './components/scene/Character'
+import SectionLabels from './components/scene/SectionLabels'
 import VNTextBox from './components/VNTextBox'
 
 // Camera framing: pull back on narrow/portrait screens so the station and
 // the bridge both stay in frame (horizontal FOV shrinks with aspect).
-const TARGET = [-0.3, 1.2, 0]
+const TARGET = [-1.2, 1.2, 0]
 const OFFSET = [6.0, 3.8, 12.5] // direction from target; low angle like the reference
 const OFFSET_LEN = Math.hypot(...OFFSET)
 const AZIMUTH0 = Math.atan2(OFFSET[0], OFFSET[2])
@@ -94,6 +95,7 @@ export default function App() {
           <RiverFx />
           <Atmosphere />
           <Cat />
+          {import.meta.env.DEV && new URLSearchParams(window.location.search).has('names') && <SectionLabels />}
         </Suspense>
 
         {/* her own Suspense boundary: the scene stays visible while the

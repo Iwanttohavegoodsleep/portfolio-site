@@ -139,8 +139,7 @@ export const townStaticParts = (() => {
 const HOUSES = [
   // front row, just behind the fence/street
   [-8.35, -3.3, 1.3, 1.1, 1.15, 'gable', 0.55, 'z', 0.05],
-  [-3.55, -3.25, 1.5, 1.1, 1.3, 'pyramid', 0.6, 'z', 0.05],
-  [-1.75, -3.35, 1.2, 1.0, 1.05, 'flat', 0.12, 'z', 0.05],
+  // (the station house stands at x -5.4..-1.2)
   [2.55, -3.2, 1.1, 1.0, 1.2, 'gable', 0.5, 'x', 0.05],
   // middle row
   [-8.3, -4.6, 1.4, 1.2, 1.25, 'pyramid', 0.6, 'z', 0.3],
@@ -201,9 +200,9 @@ const BUSHES = [
   [6.2, -7.4, 0.9, 0.5],
 ]
 
-// narrow street between the fence and the front row, with 4 street lamps
+// narrow street between the fence and the front row, with street lamps
 const STREET_Z = -2.45
-const STREET_LAMP_XS = [-6.2, -3.2, 0.6, 2.6]
+const STREET_LAMP_XS = [-6.2, 0.6, 2.6]
 
 function Neighbourhood() {
   // geometries (unit-sized, pre-transformed; instances scale/position them)
