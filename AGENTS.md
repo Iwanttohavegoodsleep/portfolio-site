@@ -3,10 +3,10 @@
 ## Project
 A resume/portfolio website for a 3rd-year BSCS student applying for OJT (on-the-job training).
 The visitor sees a small **3D midnight riverside-station diorama** they can rotate and zoom. Clicking
-an object opens a **visual-novel (VN) style text box** that types out that section.
+an object glides the camera to it and **brings that object up close**: a ticket, posters, lockers, a stamp card. Each shows one section.
 
 The mood is *inspired by* classic moonlit visual novels: huge pale moon, quiet night town, gothic
-calm, VN text box with a name tag and ▼ advance indicator.
+calm. There is no text box (removed 2026-12-22): sections open as objects, see `mockups/panels-b.html`.
 **Do not use any existing game's characters, art, logos, music or text.** Everything must be original, CC0,
 or licensed for this use (for example CC BY). Record source, licence and required credit in `public/CREDITS.md`.
 
@@ -29,8 +29,9 @@ automatically, without stopping for the user between rounds.
   `npm run check` (screenshots, console, real-GPU FPS/draw calls/triangles) and a look in the user's
   Orca browser, then checks every item in the spec's acceptance list (procedure: `skills/visual-eval`).
   Reports `PASS` or `FAIL` with a numbered fix list. Saves screenshots to `.eval/` (gitignored).
-- **Orchestrator**: does small fixes itself (known cause, one or two files, cheaper than writing a spec) and sends
-  bigger work to the builder. Checks its own fixes with fresh screenshots and `npm run check`; the next evaluation
+- **Who builds:** small and medium work (fixes, mockups, the girl's animations, features in a few files) = orchestrator. Long, clear
+  jobs with an approved design to copy = builder. Either way the evaluator checks features once at the end.
+- **Orchestrator**: builds small and medium work itself and sends long, clear jobs to the builder. Checks its own fixes with fresh screenshots and `npm run check`; the next evaluation
   covers them too. Max 3 builder↔evaluator rounds per phase, then steps in itself.
 - Only one agent edits a file at a time. Before a small fix, make sure the builder has stopped.
 
@@ -67,12 +68,24 @@ page of the same content, for slow devices and recruiters).
 When something goes wrong, the orchestrator adds one line: what happened → what to do instead. Merge similar lines.
 - **Conflicting spec:** the fix 3 spec offered "hands on her lap" in one section and dropped it in a later one; the
   builder used the dropped option. → When a decision changes, delete the old text. A spec holds one answer.
+- **Handoffs cost more than the coding:** small features went through spec, builder, report and fix rounds, while the sleepy yawn
+  took one short edit by the orchestrator. → Pick who builds by "Who builds" above; don't hand over what is quicker to do.
+- **Builder judged looks alone:** Vibe is good at clear jobs, weaker at deciding whether something looks right or when to stop. →
+  Give it an approved mockup to copy, and look at its first piece before it builds the rest. If that is poor, take over.
+- **Test copy broke into the real cache:** a second copy of the site linked to the real `node_modules`, so its Vite rebuilt the cache
+  the live servers use. → Give a test copy its own `node_modules` folder (links to each package inside), and check :5173 after.
+- **Worked only on the dev server:** the builder's camera return used `window.__r3f`, a dev-only test helper, so the published site would
+  have stayed stuck at the object. → Site code never uses `window.__*`. Test new features in the built site (`vite preview`) too.
+- **Useful comments deleted:** rewriting App.jsx wiped the notes that explain the dress-safety camera limits. → Keep comments that say why.
+- **Test tripped over itself:** a forced second yawn started before the first had ended, and slow screenshots missed the moment. →
+  Wait until she is fully at rest, and hold the pose while taking a still. Check the test before blaming the code.
 - **Runaway polishing:** the builder spent over 2 hours on fix 3, much of it chasing the last few dim pixels under
   the skirt. → Every spec states "good enough" and a time limit. At the limit, stop and report what's left.
 - **Late check-in:** nobody looked at that run until the user asked, and a busy Vibe can't be interrupted (mail waits
   for its turn to end). → Ask for a screenshot of the basic pose or layout before any fine-tuning.
 - **Blind measurement:** the skirt checker reported "clean" while skin was visible, because it masked out that area. →
-  First show that a checker catches a known bad case, and look at the screenshot too.
+  First show that a checker catches a known bad case, and look at the screenshot too. (Again 2026-12-22: the overflow check
+  skipped the lockers, and they were squashed on phones.)
 - **"Fixed" without looking:** the cat animation was reported fixed and was still broken. → For motion, check several
   frames from the running site before saying it works.
 - **Skipped evaluation:** fixes 1 and 2 went ahead without the evaluator. → Builder work always gets evaluated.

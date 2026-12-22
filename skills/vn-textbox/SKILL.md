@@ -3,6 +3,9 @@ name: vn-textbox
 description: Behaviour and structure of the visual-novel style dialogue box that shows each resume section. Read before working on the text box or section content display.
 ---
 
+> **RETIRED 2026-12-22.** The text box was replaced by section objects (`mockups/panels-b.html`). Don't build from this file.
+
+
 # VN text box
 
 ## Structure

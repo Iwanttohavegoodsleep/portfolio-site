@@ -38,7 +38,7 @@ Pinned: `three@0.187.x` (newer breaks the `postprocessing` peer dependency).
 
 ## Character
 - Model: `public/models/character.vrm` (silver-haired, red-eyed VRoid girl; credit not required, see `public/CREDITS.md`).
-  Backup: `character-elizabeth.vrm` (credit to soraa required if it is ever used). Keep a small "Credits" link anyway.
+  Keep a small "Credits" link anyway.
 - Load with `@pixiv/three-vrm` (`VRMLoaderPlugin` on drei's `useLoader(GLTFLoader)`); call `vrm.update(delta)` each frame.
 - **She moves when clicked.** `SPOTS` in Character.jsx: sign → bench → departure board → lamp post → sign. Click = wink and
   smirk, dotted fade out, fade in at the next spot. No walking.
@@ -46,8 +46,8 @@ Pinned: `three@0.187.x` (newer breaks the `postprocessing` peer dependency).
   extractable distribution, which a public website is). Convert each FBX with `scripts/convert-animation.mjs` (it uses
   three-vrm's Mixamo example loader) into `public/animations/*.anim`. Raw FBX files stay in ~/Downloads/animations, never in the repo:
   idle: `happy-idle`, `looking-around`; spots: `sitting-idle` (bench), `sitting-fidget-feet` (edge of name board),
-  `sitting-reclined-ground` (riverbank), `leaning-wall` (vending machine), `female-walk` (in place, river path);
-  reactions: `waving` (train / greeting), `blow-kiss`, `bashful` (standing click), `sitting-cheer` (seated click).
+  `sitting-reclined-ground` (riverbank), `female-walk` (in place, river path);
+  reactions: `waving` (train / greeting), `blow-kiss`, `bashful` (standing click).
 - **She watches you.** Use `vrm.lookAt` so her eyes and head follow the cursor (or the camera when there's no cursor).
 - **Expressions** (built into the model: joy, fun, surprised, sorrow, angry, blink, mouth a/i/u/e/o): a playful
   `fun` smile by default, `surprised` on hover, `joy` when clicked, natural random blinks, and mouth shapes while the

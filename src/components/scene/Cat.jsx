@@ -44,7 +44,7 @@ const _s = new THREE.Vector3()
 const _c = new THREE.Color()
 
 export default function Cat() {
-  const gltf = useLoader(GLTFLoader, '/models/props/sleeping-cat.glb')
+  const gltf = useLoader(GLTFLoader, 'models/props/sleeping-cat.glb')
   const cat = useRef()
   const zs = useRef()
 

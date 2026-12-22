@@ -6,118 +6,69 @@
   },
   "links": {
     "resumeLabel": "Resume PDF",
-    "resumeHref": "#",
+    "resumeHref": "",
     "plainLabel": "Plain view",
-    "plainHref": "#"
+    "plainHref": ""
   },
-  "vn": {
-    "welcomeName": "Tsukimidai",
+  "ui": {
     "welcome": "The last train is gone. Look around, touch anything that glows.",
-    "advanceLabel": "▼",
     "closeLabel": "✕",
-    "showAllLabel": "Show all",
-    "pagesLabel": "Pages",
     "closeAriaLabel": "Close",
-    "navLabel": "Resume sections"
+    "navLabel": "Resume sections",
+    "backToPosters": "◀ All posters",
+    "seePhotos": "See photos and details",
+    "seeDetails": "See details",
+    "commitGraphLabel": "Commit squares",
+    "openGithub": "Open GitHub profile",
+    "stationLabel": "Tsukimidai station",
+    "belongsTo": "This station belongs to",
+    "from": "From",
+    "arriving": "Arriving",
+    "arrivingDate": "June 2027",
+    "departures": "発車 Departures",
+    "walkLabel": "Neighbouring sections",
+    "openAll": "Open all",
+    "closeAll": "Close all",
+    "mysteryDoor": "?",
+    "mysteryLabel": "Unmarked locker",
+    "catLabel": "A sleeping cat"
   },
   "sections": {
     "about": {
       "name": "About",
-      "pages": [
-        { "text": "This is Jose Romualdo Bibera's station." },
-        { "text": "BS Computer Science, University of San Carlos. Cebu City, Philippines." }
-      ]
+      "lead": "This is Jose Romualdo Bibera's station."
     },
     "contact": {
       "name": "Contact",
-      "pages": [
-        { "text": "The line is open. It's a quiet night, so they'll hear it ring." },
-        {
-          "text": "josebibera12345@gmail.com",
-          "links": [
-            { "label": "Email", "href": "mailto:josebibera12345@gmail.com" },
-            { "label": "LinkedIn", "href": "https://www.linkedin.com/in/jose-romualdo-bibera-41244b436" },
-            { "label": "GitHub", "href": "https://github.com/Iwanttohavegoodsleep" }
-          ]
-        }
-      ]
+      "lead": "The line is open. It's a quiet night, so they'll hear it ring."
     },
     "education": {
       "name": "Education",
-      "pages": [
-        { "text": "On schedule. Final stop: June 2027." },
-        { "text": "Bachelor of Science in Computer Science, University of San Carlos, Talamban, Cebu City. 2024 – Expected Jun 2027." },
-        { "text": "Dean’s List, 2nd Semester, A.Y. 2025–2026." },
-        { "text": "PhilNITS Fundamental IT Engineers (FE) Exam Passer, Jul 2026." }
-      ]
+      "lead": "On schedule. Final stop: June 2027."
     },
     "projects": {
       "name": "Projects",
-      "pages": [
-        { "text": "Two posters so far. There's room on the wall for more." },
-        {
-          "heading": "Hubas",
-          "text": "NASA Space Apps Challenge 2026, team hackathon project. Nov 2026.",
-          "tech": ["Python", "TypeScript", "Next.js", "MapLibre GL JS", "Playwright"],
-          "points": [
-            "Co-built and shipped a live web app that turns NASA-ISRO NISAR satellite radar data into interactive maps, charts and sound, tracking soil water in 101 towns, a dam’s water area and rice crop growth across the 2026 wet season in Cebu and Bohol.",
-            "Wrote Python data pipelines that process NISAR soil moisture files into town-level soil water, coverage and rankings, and validated the results against NASA SMAP satellite data (correlation 0.70).",
-            "Tracked the water area of Malinao Dam from 2015 to 2026 using 48 NISAR and Sentinel-1 radar images, with measurement noise estimates and NASA GPM rainfall for each date.",
-            "Developed the Dam and Rice pages and the town soil water panel in Next.js and TypeScript, and wrote Playwright end-to-end tests for them; contributed 73 commits to the team repository."
-          ],
-          "links": [{ "label": "hubas.vercel.app", "href": "https://hubas.vercel.app" }]
-        },
-        {
-          "heading": "Manga Shelf",
-          "text": "Personal project.",
-          "tech": ["C#", "ASP.NET Core", "SQLite", "JavaScript"],
-          "points": [
-            "Built a responsive web app that imports manga from the AniList GraphQL API and searches saved records by title, creator or genre.",
-            "Implemented asynchronous SQLite storage with parameterized SQL, transactions and upserts to prevent duplicate records, with error handling that keeps local search working when the API is down."
-          ]
-        }
-      ]
+      "lead": "Two posters so far. There's room on the wall for more."
     },
     "github": {
       "name": "GitHub",
-      "pages": [
-        { "text": "Every lit square is a day something was built." },
-        {
-          "text": "github.com/Iwanttohavegoodsleep",
-          "links": [{ "label": "GitHub profile", "href": "https://github.com/Iwanttohavegoodsleep" }]
-        }
-      ]
+      "lead": "Every lit square is a day something was built."
     },
     "skills": {
       "name": "Skills",
-      "pages": [
-        { "text": "One locker for each kind of tool. They're not locked." },
-        { "heading": "Languages", "text": "Python, SQL, TypeScript, JavaScript, C#, C, Dart, PHP, R, HTML/CSS" },
-        { "heading": "Machine Learning & Data", "text": "Hugging Face Transformers, PyTorch, scikit-learn, pandas" },
-        { "heading": "Web & Frameworks", "text": "Next.js, ASP.NET Core, .NET, Flutter" },
-        { "heading": "Databases", "text": "SQLite, MySQL, MariaDB, Hive" },
-        { "heading": "Tools", "text": "Git, GitHub, Playwright, VS Code, Visual Studio, Vim" }
-      ]
+      "lead": "One locker for each kind of tool. They're not locked."
     },
     "certificates": {
       "name": "Certificates",
-      "pages": [
-        { "text": "Seven stamps collected." },
-        { "heading": "NASA Space Apps Challenge 2026", "text": "NASA, Nov 2026" },
-        { "heading": "Working with Hugging Face", "text": "DataCamp, Oct 2026" },
-        { "heading": "Prompt Engineering with the OpenAI API", "text": "DataCamp, Sep 2026" },
-        { "heading": "Working with the OpenAI API", "text": "DataCamp, Sep 2026" },
-        { "heading": "AI Fluency: Framework & Foundations", "text": "Anthropic, Sep 2026" },
-        { "heading": "CCNA: Switching, Routing, and Wireless Essentials", "text": "Cisco Networking Academy, Jan 2026" },
-        { "heading": "CCNA: Introduction to Networks", "text": "Cisco Networking Academy, Jun 2025" }
-      ]
+      "lead": "Seven stamps collected."
     }
   },
   "about": {
     "name": "Jose Romualdo Bibera",
     "location": "Cebu City, Philippines",
     "degree": "BS Computer Science",
-    "school": "University of San Carlos"
+    "school": "University of San Carlos",
+    "year": "3rd year"
   },
   "education": {
     "school": "University of San Carlos",
@@ -125,7 +76,11 @@
     "degree": "Bachelor of Science in Computer Science",
     "dates": "2024 – Expected Jun 2027",
     "honors": [
-      "Dean’s List, 2nd Semester, A.Y. 2025–2026"
+      {
+        "name": "Dean’s List",
+        "date": "A.Y. 2025–2026",
+        "detail": "2nd Semester"
+      }
     ],
     "exams": [
       {
@@ -152,6 +107,24 @@
         "Wrote Python data pipelines that process NISAR soil moisture files into town-level soil water, coverage and rankings, and validated the results against NASA SMAP satellite data (correlation 0.70).",
         "Tracked the water area of Malinao Dam from 2015 to 2026 using 48 NISAR and Sentinel-1 radar images, with measurement noise estimates and NASA GPM rainfall for each date.",
         "Developed the Dam and Rice pages and the town soil water panel in Next.js and TypeScript, and wrote Playwright end-to-end tests for them; contributed 73 commits to the team repository."
+      ],
+      "photos": [
+        {
+          "src": "projects/hubas-map.jpg",
+          "caption": "Soil water in 101 towns across Cebu and Bohol"
+        },
+        {
+          "src": "projects/hubas-dam.jpg",
+          "caption": "The water area of Malinao Dam, date by date"
+        },
+        {
+          "src": "projects/hubas-rice.jpg",
+          "caption": "Radar signal of two rice parcels through the season"
+        },
+        {
+          "src": "projects/hubas-score.jpg",
+          "caption": "The whole season played as sound"
+        }
       ]
     },
     {
@@ -166,7 +139,8 @@
       "points": [
         "Built a responsive web app that imports manga from the AniList GraphQL API and searches saved records by title, creator or genre.",
         "Implemented asynchronous SQLite storage with parameterized SQL, transactions and upserts to prevent duplicate records, with error handling that keeps local search working when the API is down."
-      ]
+      ],
+      "photos": []
     }
   ],
   "skills": [
@@ -262,8 +236,22 @@
     }
   ],
   "contact": {
-    "email": "josebibera12345@gmail.com",
-    "linkedin": "https://www.linkedin.com/in/jose-romualdo-bibera-41244b436",
-    "github": "https://github.com/Iwanttohavegoodsleep"
+    "links": [
+      {
+        "label": "Email",
+        "text": "josebibera12345@gmail.com",
+        "href": "mailto:josebibera12345@gmail.com"
+      },
+      {
+        "label": "LinkedIn",
+        "text": "jose-romualdo-bibera",
+        "href": "https://www.linkedin.com/in/jose-romualdo-bibera-41244b436"
+      },
+      {
+        "label": "GitHub",
+        "text": "Iwanttohavegoodsleep",
+        "href": "https://github.com/Iwanttohavegoodsleep"
+      }
+    ]
   }
 }

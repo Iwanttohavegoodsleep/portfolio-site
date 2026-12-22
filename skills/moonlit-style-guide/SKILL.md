@@ -11,7 +11,7 @@ description: Visual identity for the site. Palette, fonts, lighting and mood rul
 
 ## Mood
 - Quiet, midnight, a little lonely, beautiful. A huge pale moon is the main light and focal point.
-- Restraint: mostly dark blue tones, one accent colour used sparingly (selected item, ▼ indicator, links).
+- Restraint: mostly dark blue tones, one accent colour used sparingly (selected item, links).
 - Original work only. No characters, logos, art, music or text from any existing visual novel.
 
 ## Palette: Midnight blue
@@ -52,10 +52,10 @@ Define every colour once in `src/theme.js` and import it everywhere. Nothing har
 The sky is stepped (cel-style bands, top to horizon), not a smooth gradient.
 
 ## Typography
-- Text box, headings, name: **Shippori Mincho** (400/600/800). Small UI labels and the plain view body:
+- Object headings, name: **Shippori Mincho** (400/600/800). Small UI labels and the plain view body:
   **Zen Kaku Gothic New** (400/500). No other families.
 - Name is set horizontally at the top-left in readable text (Shippori Mincho), as in the reference.
-- Body text in the box: at least 18px on desktop and 16px on mobile, line-height 1.6 or more.
+- Body text in the section objects: at least 18px on desktop and 16px on mobile, line-height 1.6 or more.
 
 ## Render style
 Anime / painted, like a visual-novel background you can rotate: cel-shaded toon materials, thin ink
@@ -68,8 +68,10 @@ outlines, flat painted shadows, glowing moon and windows. Never blocky voxel or 
 - Fog fades the diorama edges into the moonlit horizon blue `#2A3A66`.
 
 ## UI
-- Text box: semi-transparent dark panel, thin 1px accent border or inner line, small name-tag tab,
-  blinking ▼ bottom-right.
+- Sections open as station objects, not panels. Reference: `mockups/panels-b.html` (user's pick, 2026-12-22).
+  Paper objects (ticket, stamp card, Manga Shelf poster): parchment `#EFE3C8`, text `#141A2E`, muted text `#575462`, sign blue `#2B4A78`.
+  Dark boards (timetable, departures): `#0C0F1B`, border `#7D5D28`, text `#FFD08A`. Phone card: `#3D5A4A`. Lockers: `#51495F`.
+  Square corners, 3px ink outline, no rounded cards. The station stays visible behind, softly blurred and dimmed.
 - Buttons ([Resume PDF], [Plain view]): small, text-like, low-key. No bright, rounded SaaS buttons.
 
 ## Don't

@@ -31,7 +31,7 @@
 
 ## Character animation
 - `animations/`: `sitting-idle` (Sitting Idle), `standing-idle` (Female Idle), `happy-idle` (Happy Idle), `waving` (Waving),
-  `blow-kiss` (Blow A Kiss), `bashful` (Bashful), `sitting-cheer` (Sitting Cheer), `leaning-wall` (Leaning On A Wall), all `.anim`: **Mixamo**
+  `blow-kiss` (Blow A Kiss), `bashful` (Bashful), all `.anim`: **Mixamo**
   animations (Adobe Mixamo), converted for this site's character by `scripts/convert-animation.mjs`. The original
   .fbx files are not included. https://www.mixamo.com
   Sitting Idle is used as the sitting base pose on the station name board; the leg swing, body
@@ -40,8 +40,9 @@
   copied from the official three-vrm examples (`packages/three-vrm/examples/humanoidAnimation/`,
   **MIT licence**, (c) pixiv). https://github.com/pixiv/three-vrm
 
-## Backup character model
-- `models/character-elizabeth.vrm`: **"Elizabeth"** by **soraa** (VRoid Hub). **Credit required** if used.
-  https://hub.vroid.com/license?allowed_to_use_user=everyone&characterization_allowed_user=everyone&corporate_commercial_use=allow&credit=necessary&modification=allow&personal_commercial_use=profit&redistribution=allow&sexual_expression=allow&version=1&violent_expression=allow
-
 - `public/fonts/station-signs.ttf`: Shippori Mincho (subset with only the sign letters), from Google Fonts, SIL Open Font License 1.1.
+
+## Project photos
+- `projects/hubas-*.jpg`: screenshots of the user's own project (Hubas, NASA Space Apps Challenge 2026).
+  The map photo shows data from **OpenStreetMap contributors** via **OpenMapTiles / OpenFreeMap**;
+  the credit is visible in the image itself. https://www.openstreetmap.org/copyright

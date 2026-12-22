@@ -7,7 +7,7 @@ Agreed with the user on 2026-12-21.
 |-------|---------|--------|
 | [`moonlit-style-guide`](moonlit-style-guide/SKILL.md) | builder, evaluator | Palette (after the Phase 1 pick), fonts, lighting, mood do's and don'ts |
 | [`r3f-diorama`](r3f-diorama/SKILL.md) | builder | 3D scene with React Three Fiber + drei, clickable hotspots, performance budget |
-| [`vn-textbox`](vn-textbox/SKILL.md) | builder | Text box structure, typewriter, advance, skip, keyboard |
+| [`vn-textbox`](vn-textbox/SKILL.md) | builder | RETIRED: the text box was replaced by section objects |
 | [`visual-eval`](visual-eval/SKILL.md) | evaluator, builder | Test procedure, builder↔evaluator loop, PASS/FAIL report format |
 | [`accessibility`](accessibility/SKILL.md) | builder, evaluator | Keyboard, screen reader, contrast, reduced motion, no-WebGL fallback |
 | [`seo-sharing`](seo-sharing/SKILL.md) | builder | Title, meta description, link-preview image, favicon |

@@ -7,7 +7,6 @@ import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm'
 import { loadAnimation } from '../../lib/loadAnimation.js'
 import { mergeSkinnedMeshes } from '../../lib/mergeSkinnedMeshes.js'
 import { PointerTracker } from './pointer.js'
-import { emotePicker } from './emotePicker.js'
 
 // ---------------------------------------------------------------------------
 // The girl: loads public/models/character.vrm (VRM 0.x) with VRMLoaderPlugin,
@@ -42,12 +41,12 @@ import { emotePicker } from './emotePicker.js'
 function pickVrmUrl() {
   if (import.meta.env.DEV) {
     const q = new URLSearchParams(location.search).get('girl')
-    if (q === 'mobile') return '/models/character-mobile.vrm'
-    if (q === 'full') return '/models/character.vrm'
+    if (q === 'mobile') return 'models/character-mobile.vrm'
+    if (q === 'full') return 'models/character.vrm'
   }
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
   const narrow = typeof innerWidth === 'number' && innerWidth < 768
-  return coarse || narrow ? '/models/character-mobile.vrm' : '/models/character.vrm'
+  return coarse || narrow ? 'models/character-mobile.vrm' : 'models/character.vrm'
 }
 const VRM_URL = pickVrmUrl()
 
@@ -65,7 +64,7 @@ const SPOTS = [
     // hanging in front of the board face, clear of the posts.
     position: [-7.1, 1.75, -0.24],
     rotation: 0, // square to the board, so both hands can rest on its top edge
-    clip: '/animations/sitting-idle.anim',
+    clip: 'animations/sitting-idle.anim',
     hands: true,
     swing: true,
     skirt: true,
@@ -76,7 +75,7 @@ const SPOTS = [
     // shelter bench (seat top y=0.865, z -0.95..-0.55), right of the sleeping cat
     position: [-1.2, 0.545, -0.77],
     rotation: 0.2,
-    clip: '/animations/sitting-idle.anim',
+    clip: 'animations/sitting-idle.anim',
     hands: false,
     swing: false,
     legs: { upper: 0, lower: 0, foot: 0 },
@@ -89,7 +88,7 @@ const SPOTS = [
     // on the departure board's cap rail (top y=2.695, same shape as the sign's)
     position: [0.3, 2.32, -0.62],
     rotation: 0.2,
-    clip: '/animations/sitting-idle.anim',
+    clip: 'animations/sitting-idle.anim',
     hands: true,
     swing: true,
     skirt: true,
@@ -100,7 +99,7 @@ const SPOTS = [
     // standing beside the lamp post (pole at x=-4.05, z=0.75)
     position: [-3.72, 0.5, 0.86],
     rotation: 0.3,
-    clip: '/animations/happy-idle.anim',
+    clip: 'animations/happy-idle.anim',
     hands: false,
     swing: false,
     legs: null,
@@ -109,9 +108,10 @@ const SPOTS = [
     dim: 0.2,
   },
 ]
-// Clicking her moves her through the list in order, starting here. Dev override: ?spot=bench, ?spot=board or ?spot=lamppost
+// Clicking her moves her through the list in order, starting here. Dev override: ?spot=nameboard, ?spot=bench or ?spot=lamppost
 const FIRST =
-  (import.meta.env.DEV && SPOTS.find((s) => s.name === new URLSearchParams(location.search).get('spot'))) || SPOTS[0]
+  (import.meta.env.DEV && SPOTS.find((s) => s.name === new URLSearchParams(location.search).get('spot'))) ||
+  SPOTS.find((s) => s.name === 'board') // user's choice: on the departure board
 const TARGET_H = 1.45 // metres; the scene is ~1 unit = 1 m (bench seat 0.45, vending machine 1.7)
 const YAW_MAX = (40 * Math.PI) / 180
 const PITCH_MAX = (20 * Math.PI) / 180
@@ -207,41 +207,25 @@ const ARM = (side) => ['Shoulder', 'UpperArm', 'LowerArm', 'Hand', ...FINGERS].m
 const smooth = THREE.MathUtils.smoothstep
 const REACTIONS = [
   { name: 'wink', label: 'Wink', show: 1.1, wink: 0.15, frees: [0, 0] },
-  { name: 'wave', label: 'Wave', show: 2.1, clip: '/animations/waving.anim', from: 0, bones: ARM('right'), frees: [0, 1] },
+  { name: 'wave', label: 'Wave', show: 2.1, clip: 'animations/waving.anim', from: 0, bones: ARM('right'), frees: [0, 1] },
   {
     name: 'kiss',
     label: 'Blown kiss',
     show: 2.9,
     wink: 1.7,
-    clip: '/animations/blow-kiss.anim',
+    clip: 'animations/blow-kiss.anim',
     from: 0.4,
     bones: [...ARM('left'), ...ARM('right'), 'spine', 'chest', 'upperChest', 'neck', 'head'],
     raise: 24, // deg, lifts the kissing hand from her collar to her lips
     frees: [1, 1],
   },
-  { name: 'bashful', label: 'Bashful', show: 2.8, clip: '/animations/bashful.anim', from: 0.6, bones: null, standing: true, frees: [1, 1] },
-  {
-    name: 'surprised',
-    label: 'Surprised',
-    show: 1.7,
-    face: (t) => ({ surprised: smooth(t, 0, 0.12) * (1 - 0.6 * smooth(t, 0.9, 1.5)) }),
-    move: (t) => { const k = smooth(t, 0, 0.14) * (1 - 0.7 * smooth(t, 0.7, 1.4)); return [-7 * k, 0, 0, -7 * k] },
-    frees: [0, 0],
-  },
+  { name: 'bashful', label: 'Bashful', show: 2.8, clip: 'animations/bashful.anim', from: 0.6, bones: null, standing: true, frees: [1, 1] },
   {
     name: 'giggle',
     label: 'Giggle',
     show: 2.1,
     face: (t) => ({ happy: 0.9 * smooth(t, 0, 0.25) }),
     move: (t) => { const k = smooth(t, 0, 0.3), shake = Math.sin(t * 21) * (1 - smooth(t, 1.3, 2)); return [(7 + 1.6 * shake) * k, 0, 7 * k, (3 + 1.3 * shake) * k] },
-    frees: [0, 0],
-  },
-  {
-    name: 'pout',
-    label: 'Pout, looks away',
-    show: 2.4,
-    face: (t) => ({ angry: 0.75 * smooth(t, 0, 0.3), ou: 0.45 * smooth(t, 0.1, 0.4) }),
-    move: (t) => { const k = smooth(t, 0.1, 0.55); return [-5 * k, 30 * k, -4 * k, 0] },
     frees: [0, 0],
   },
   {
@@ -262,36 +246,7 @@ const REACTIONS = [
     move: (t) => { const up = smooth(t, 2.7, 2.84), nod = 8 * smooth(t, 1.5, 1.8) * (1 - smooth(t, 1.9, 2.4)), k = smooth(t, 0.3, 2.6); return [(27 * k - nod) * (1 - up) - 7 * up * (1 - smooth(t, 3, 3.6)), 0, 9 * k * (1 - up), 5 * k * (1 - up) - 4 * up * (1 - smooth(t, 3, 3.6))] },
     frees: [0, 0],
   },
-  {
-    // over her shoulder and up to the moon behind the station, then back to the visitor
-    name: 'moon',
-    label: 'Looks up at the moon',
-    show: 3.6,
-    face: () => ({}),
-    move: (t) => { const k = smooth(t, 0.1, 1) * (1 - smooth(t, 2.6, 3.4)); return [-24 * k, 58 * k, 0, -4 * k] },
-    frees: [0, 0],
-  },
-  {
-    name: 'curious',
-    label: 'Curious head tilt',
-    show: 1.9,
-    face: (t) => ({ surprised: 0.22 * smooth(t, 0, 0.3) }),
-    move: (t) => { const k = smooth(t, 0, 0.35); return [3 * k, 0, 19 * k, 3 * k] },
-    frees: [0, 0],
-  },
-  {
-    name: 'cheer',
-    label: 'Fist pump cheer',
-    show: 2.1,
-    clip: '/animations/sitting-cheer.anim',
-    from: 0,
-    bones: [...ARM('left'), ...ARM('right'), 'spine', 'chest', 'upperChest', 'neck', 'head'],
-    face: (t) => ({ happy: 0.7 * smooth(t, 0.2, 0.5) }),
-    frees: [1, 1],
-  },
 ]
-// the ones she really uses when clicked (the rest wait for the user's choice in ?emotes)
-const PICKED = ['wink', 'wave', 'kiss', 'bashful', 'giggle', 'pout', 'yawn', 'doze', 'moon']
 // left alone, she gets sleepy now and then: same yawn / doze, but she stays where she is
 const SLEEPY = ['yawn', 'doze'].map((n) => REACTIONS.find((x) => x.name === n))
 const sleepyIn = () => 35 + Math.random() * 35 // seconds until the next one
@@ -457,7 +412,6 @@ export default function Character() {
   const camera = useThree((s) => s.camera)
   const gl = useThree((s) => s.gl)
   const clock = useThree((s) => s.clock)
-  const get = useThree((s) => s.get)
 
   // ---- one-time model setup ----
   // Guarded with a userData flag: React StrictMode double-invokes useMemo
@@ -714,31 +668,6 @@ void main() {
     }
   }, [vrm])
 
-  // dev only: ?emotes = buttons that play each reaction without moving her
-  useEffect(() => {
-    if (!import.meta.env.DEV || !new URLSearchParams(location.search).has('emotes')) return
-    st.stay = true
-    const [x, y, z] = st.spot.position
-    const close = setTimeout(() => {
-      const { controls, camera } = get()
-      controls.minDistance = 1
-      controls.target.set(x, y + 0.85, z)
-      camera.position.set(x + 2.6, y + 2.6, z + 7)
-      camera.zoom = 3
-      camera.updateProjectionMatrix()
-      controls.update()
-    }, 300)
-    const remove = emotePicker(REACTIONS, (react) => {
-      st.react = react
-      st.moveT0 = clock.elapsedTime
-    })
-    return () => {
-      clearTimeout(close)
-      remove()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
   // ---- look-at target object (in the scene graph so its world matrix is valid) ----
   const lookTarget = useMemo(() => new THREE.Object3D(), [])
   useEffect(() => {
@@ -811,7 +740,7 @@ void main() {
   const startReaction = (t) => {
     // a different reaction each time; only the ones that have loaded
     const can = REACTIONS.filter(
-      (x) => PICKED.includes(x.name) && x !== st.lastReact && (!x.clip || reactions.current[x.name]) && (!x.standing || !st.spot.skirt) && (!x.sitting || st.spot.skirt),
+      (x) => x !== st.lastReact && (!x.clip || reactions.current[x.name]) && (!x.standing || !st.spot.skirt) && (!x.sitting || st.spot.skirt),
     )
     st.react = st.lastReact = can[Math.floor(Math.random() * can.length)]
     st.moved = false
@@ -835,19 +764,18 @@ void main() {
         startReaction(t)
       }
       st.wokenAt = null
-    } else if (st.moveT0 == null && !st.stay && t >= st.sleepyNext) {
+    } else if (st.moveT0 == null && t >= st.sleepyNext) {
       const can = SLEEPY.filter((x) => !x.sitting || st.spot.skirt)
       st.react = st.sleepyLast = can.find((x) => x !== st.sleepyLast) ?? can[0]
       st.idle = true
       st.moveT0 = t
     }
-    const stays = st.stay || st.idle
 
     // ---- clicked: reaction, fade out, next spot, fade in ----
     const mt = st.moveT0 == null ? -1 : t - st.moveT0
     const show = st.react.show
     const leaving = mt >= 0 && mt < show + MOVE.outTo
-    if (mt >= 0 && stays) {
+    if (mt >= 0 && st.idle) {
       if (mt >= show + 0.6) st.moveT0 = null
     } else if (mt >= 0) {
       girlFade.value = mt < show + MOVE.inFrom ? 1 - ease(mt, show, show + MOVE.outTo) : ease(mt, show + MOVE.inFrom, show + MOVE.inTo)
@@ -896,7 +824,7 @@ void main() {
     if (st.reactW > 0 && reaction) for (const k of reaction.tracks) k.value.copy(k.base)
     mixer.update(dt)
     // ---- the reaction, mixed over the spot's clip ----
-    st.reactW = leaving ? ease(mt, 0, 0.4) * (stays ? 1 - ease(mt, show, show + 0.5) : 1) * (st.wokenAt == null ? 1 : 1 - ease(t, st.wokenAt, st.wokenAt + WAKE)) : 0
+    st.reactW = leaving ? ease(mt, 0, 0.4) * (st.idle ? 1 - ease(mt, show, show + 0.5) : 1) * (st.wokenAt == null ? 1 : 1 - ease(t, st.wokenAt, st.wokenAt + WAKE)) : 0
     if (st.reactW > 0 && reaction) {
       const at = (st.react.from + mt) % reaction.duration
       for (const k of reaction.tracks) {
@@ -943,12 +871,12 @@ void main() {
     st.smirk += ((smirkOn ? 1 : 0) - st.smirk) * (1 - Math.exp(-5 * dt))
     const lids = 0.22 * st.smirk
     // no blinks or lowered lids while she reacts: they would close the other eye too
-    const wink = leaving && st.react.wink != null ? ease(mt, st.react.wink, st.react.wink + 0.12) * (st.stay ? 1 - ease(mt, show, show + 0.15) : 1) : 0
+    const wink = leaving && st.react.wink != null ? ease(mt, st.react.wink, st.react.wink + 0.12) : 0
     vrm.expressionManager?.setValue('blinkLeft', wink)
     vrm.expressionManager?.setValue('blink', leaving ? (face.blink ?? 0) * st.reactW : Math.max(blink, lids))
-    for (const n of ['happy', 'surprised', 'aa', 'ou']) vrm.expressionManager?.setValue(n, (face[n] ?? 0) * st.reactW)
+    for (const n of ['happy', 'surprised', 'aa']) vrm.expressionManager?.setValue(n, (face[n] ?? 0) * st.reactW)
     vrm.expressionManager?.setValue('relaxed', 0.6 * st.smirk)
-    vrm.expressionManager?.setValue('angry', st.react.face && st.reactW > 0 ? THREE.MathUtils.lerp(0.3, face.angry ?? 0, st.reactW) : 0.3 - 0.1 * st.smirk)
+    vrm.expressionManager?.setValue('angry', st.react.face && st.reactW > 0 ? 0.3 * (1 - st.reactW) : 0.3 - 0.1 * st.smirk)
 
     const D2R = Math.PI / 180
     const spinGroup = (bone, ex, ey, ez) => {
@@ -1191,7 +1119,7 @@ void main() {
           onPointerOut={() => setHovered(false)}
           onClick={(e) => {
             e.stopPropagation()
-            if (e.delta > 6 || st.stay) return // a drag
+            if (e.delta > 6) return // a drag
             if (st.idle) st.wokenAt ??= clock.elapsedTime
             else if (st.moveT0 == null) startReaction(clock.elapsedTime)
           }}

@@ -1,4 +1,6 @@
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { useReducedMotion } from 'motion/react'
+import { Vector3 } from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
@@ -12,10 +14,8 @@ import { RiverFx } from './components/scene/River'
 import Atmosphere from './components/scene/Atmosphere'
 import Cat from './components/scene/Cat'
 import Character from './components/scene/Character'
-import VNTextBox from './components/VNTextBox'
-
-// Section ids, left to right as the objects stand on the platform.
-const SECTION_IDS = ['about', 'contact', 'education', 'projects', 'github', 'skills', 'certificates']
+import CameraRig, { VIEWS } from './components/scene/CameraRig'
+import SectionOverlay, { SECTION_IDS } from './components/SectionObjects'
 
 // Camera framing: pull back on narrow/portrait screens so the station and
 // the bridge both stay in frame (horizontal FOV shrinks with aspect).
@@ -54,6 +54,7 @@ function useViewport() {
 
 export default function App() {
   const { w, h } = useViewport()
+  const reduceMotion = useReducedMotion()
   const aspect = w / h
   const fov = aspect < 0.75 ? 50 : 42
   // world units of half-width to keep in frame (wider on portrait so the
@@ -80,14 +81,19 @@ export default function App() {
     () => window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0,
   )
 
+  // where the object stands on screen (px from the centre), so it can fly up from there
+  const three = useRef(null)
+  const [from, setFrom] = useState({ x: 0, y: 0 })
   const openSectionFn = useCallback((id) => {
+    const v = new Vector3(...VIEWS[id].at).project(three.current.camera)
+    const { width, height } = three.current.size
+    const px = (n, size) => Math.round((Math.max(-1.2, Math.min(1.2, n)) * size) / 2)
+    setFrom({ x: px(v.x, width), y: px(-v.y, height) })
+    setHighlight(null)
     setOpenSection(id)
-    setWelcomeGone(true) // the welcome line goes away once a section opens
+    setWelcomeGone(true) // the welcome line goes away for good once a section opens
   }, [])
-  const closeBox = useCallback(() => {
-    setOpenSection(null)
-    setWelcomeGone(true)
-  }, [])
+  const closeSection = useCallback(() => setOpenSection(null), [])
   const handleHover = useCallback((id) => setHighlight(id), [])
   const handleHoverOut = useCallback((id) => setHighlight((cur) => (cur === id ? null : cur)), [])
 
@@ -99,23 +105,14 @@ export default function App() {
     }
   }, [highlight])
 
-  // what the text box shows: the open section, else the one-time welcome
-  const box = useMemo(() => {
-    if (openSection) {
-      const s = content.sections[openSection]
-      return { id: openSection, name: s.name, pages: s.pages }
-    }
-    if (!welcomeGone) return { id: 'welcome', name: content.vn.welcomeName, pages: [{ text: content.vn.welcome }] }
-    return null
-  }, [openSection, welcomeGone])
-
   return (
-    <div className="app" style={palette.cssVars}>
+    <div className={openSection ? 'app section-open' : 'app'} style={palette.cssVars}>
       <Canvas
         aria-hidden="true"
         dpr={[1, 2]}
         camera={{ position: camPosition, fov, near: 0.1, far: 300 }}
         gl={{ antialias: true }}
+        onCreated={(state) => (three.current = state.get())}
         style={{ touchAction: 'none' }}
       >
         <fog attach="fog" args={[palette.fog, fogNear, fogFar]} />
@@ -187,20 +184,25 @@ export default function App() {
           minAzimuthAngle={AZIMUTH0 - Math.PI / 4}
           maxAzimuthAngle={AZIMUTH0 + Math.PI / 4}
         />
+        <CameraRig section={openSection} instant={reduceMotion} />
       </Canvas>
+
+      {/* blurs and dims the station; a blur on the canvas itself breaks the effects pass */}
+      {openSection && <div className="scene-dim" aria-hidden="true" />}
 
       <header className="hud-title">
         <h1>{content.meta.title}</h1>
         <p className="hud-subtitle">{content.meta.subtitle}</p>
       </header>
 
-      <nav className="hud-links" aria-label="Site links">
-        <a href={content.links.resumeHref}>{content.links.resumeLabel}</a>
-        <a href={content.links.plainHref}>{content.links.plainLabel}</a>
-      </nav>
+      {/* a link shows up once its href in content.json is filled in */}
+      {(content.links.resumeHref || content.links.plainHref) && <nav className="hud-links" aria-label="Site links">
+        {content.links.resumeHref && <a href={content.links.resumeHref}>{content.links.resumeLabel}</a>}
+        {content.links.plainHref && <a href={content.links.plainHref}>{content.links.plainLabel}</a>}
+      </nav>}
 
       {/* keyboard path to every section: hidden until it receives focus */}
-      <nav className="section-nav" aria-label={content.vn.navLabel}>
+      <nav className="section-nav" aria-label={content.ui.navLabel}>
         {SECTION_IDS.map((id) => (
           <button
             key={id}
@@ -216,7 +218,9 @@ export default function App() {
         ))}
       </nav>
 
-      <VNTextBox box={box} onClose={closeBox} />
+      {!welcomeGone && <p className="welcome-line">{content.ui.welcome}</p>}
+
+      <SectionOverlay section={openSection} from={from} onClose={closeSection} onOpen={openSectionFn} />
     </div>
   )
 }
