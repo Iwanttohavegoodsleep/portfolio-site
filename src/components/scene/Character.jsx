@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
+import { useCursor } from '@react-three/drei'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm'
 import { loadAnimation } from '../../lib/loadAnimation.js'
 import { mergeSkinnedMeshes } from '../../lib/mergeSkinnedMeshes.js'
 import { PointerTracker } from './pointer.js'
+import { emotePicker } from './emotePicker.js'
 
 // ---------------------------------------------------------------------------
 // The girl: loads public/models/character.vrm (VRM 0.x) with VRMLoaderPlugin,
@@ -50,7 +52,7 @@ function pickVrmUrl() {
 const VRM_URL = pickVrmUrl()
 
 // Spawn spots (phase 2b fix 3): position = group origin, rotation = yaw in
-// radians (null = face the initial camera, computed at mount), clip =
+// radians, clip =
 // converted .anim url. Per spot: hands = plant palms on the rail with IK, swing =
 // dangling-leg swing, legs = fixed leg correction in degrees (x per joint, or
 // null), skirt = seated drape (off = cloth physics), body = BODY overrides.
@@ -80,7 +82,7 @@ const SPOTS = [
     legs: { upper: 0, lower: 0, foot: 0 },
     skirt: true,
     body: { lean: 0, shoulderDrop: 0, legTwist: 0, sway: 1.2 },
-    dim: 0.8,
+    dim: 0.6,
   },
   {
     name: 'board',
@@ -95,23 +97,21 @@ const SPOTS = [
   },
   {
     name: 'lamppost',
-    // leaning back against the lamp post (pole at x=-4.05, z=0.75)
-    position: [-3.87, 0.5, 0.82],
-    rotation: 0.9,
-    clip: '/animations/leaning-wall.anim',
+    // standing beside the lamp post (pole at x=-4.05, z=0.75)
+    position: [-3.72, 0.5, 0.86],
+    rotation: 0.3,
+    clip: '/animations/happy-idle.anim',
     hands: false,
     swing: false,
     legs: null,
     skirt: false,
     body: { lean: 0, shoulderDrop: 0, legTwist: 0, sway: 0.6 },
-    dim: 0.36,
+    dim: 0.2,
   },
 ]
-// Dev override: ?spot=bench, ?spot=board or ?spot=lamppost
-const SPOT =
+// Clicking her moves her through the list in order, starting here. Dev override: ?spot=bench, ?spot=board or ?spot=lamppost
+const FIRST =
   (import.meta.env.DEV && SPOTS.find((s) => s.name === new URLSearchParams(location.search).get('spot'))) || SPOTS[0]
-const POS = SPOT.position
-const CLIP_URL = SPOT.clip
 const TARGET_H = 1.45 // metres; the scene is ~1 unit = 1 m (bench seat 0.45, vending machine 1.7)
 const YAW_MAX = (40 * Math.PI) / 180
 const PITCH_MAX = (20 * Math.PI) / 180
@@ -193,7 +193,135 @@ const BODY = {
   smirkTilt: 7, // playful head tilt with the smirk
 }
 
-Object.assign(BODY, SPOT.body)
+// Click: she reacts, fades out, changes spot while invisible, fades in.
+// Reactions play on top of the spot's own clip: `bones` = which part of her
+// (null = all of her, standing spots only), `from` = where the clip starts,
+// `show` = seconds before she starts to fade, `wink` = when the wink begins (it
+// holds until she is gone). `frees` = hands that let go of the rail [left, right].
+// Without a clip: `face(t)` = expression levels, `move(t)` = small head and chest
+// turns in degrees [pitch down, yaw, tilt, chest pitch], added to her normal motion.
+const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'].flatMap((f) =>
+  ['Metacarpal', 'Proximal', 'Intermediate', 'Distal'].map((j) => f + j),
+)
+const ARM = (side) => ['Shoulder', 'UpperArm', 'LowerArm', 'Hand', ...FINGERS].map((n) => side + n)
+const smooth = THREE.MathUtils.smoothstep
+const REACTIONS = [
+  { name: 'wink', label: 'Wink', show: 1.1, wink: 0.15, frees: [0, 0] },
+  { name: 'wave', label: 'Wave', show: 2.1, clip: '/animations/waving.anim', from: 0, bones: ARM('right'), frees: [0, 1] },
+  {
+    name: 'kiss',
+    label: 'Blown kiss',
+    show: 2.9,
+    wink: 1.7,
+    clip: '/animations/blow-kiss.anim',
+    from: 0.4,
+    bones: [...ARM('left'), ...ARM('right'), 'spine', 'chest', 'upperChest', 'neck', 'head'],
+    raise: 24, // deg, lifts the kissing hand from her collar to her lips
+    frees: [1, 1],
+  },
+  { name: 'bashful', label: 'Bashful', show: 2.8, clip: '/animations/bashful.anim', from: 0.6, bones: null, standing: true, frees: [1, 1] },
+  {
+    name: 'surprised',
+    label: 'Surprised',
+    show: 1.7,
+    face: (t) => ({ surprised: smooth(t, 0, 0.12) * (1 - 0.6 * smooth(t, 0.9, 1.5)) }),
+    move: (t) => { const k = smooth(t, 0, 0.14) * (1 - 0.7 * smooth(t, 0.7, 1.4)); return [-7 * k, 0, 0, -7 * k] },
+    frees: [0, 0],
+  },
+  {
+    name: 'giggle',
+    label: 'Giggle',
+    show: 2.1,
+    face: (t) => ({ happy: 0.9 * smooth(t, 0, 0.25) }),
+    move: (t) => { const k = smooth(t, 0, 0.3), shake = Math.sin(t * 21) * (1 - smooth(t, 1.3, 2)); return [(7 + 1.6 * shake) * k, 0, 7 * k, (3 + 1.3 * shake) * k] },
+    frees: [0, 0],
+  },
+  {
+    name: 'pout',
+    label: 'Pout, looks away',
+    show: 2.4,
+    face: (t) => ({ angry: 0.75 * smooth(t, 0, 0.3), ou: 0.45 * smooth(t, 0.1, 0.4) }),
+    move: (t) => { const k = smooth(t, 0.1, 0.55); return [-5 * k, 30 * k, -4 * k, 0] },
+    frees: [0, 0],
+  },
+  {
+    name: 'yawn',
+    label: 'Sleepy yawn',
+    show: 3.1,
+    face: (t) => { const k = smooth(t, 0.3, 1) * (1 - smooth(t, 2, 2.6)); return { aa: 0.8 * k, blink: Math.max(0.95 * k, 0.4 * smooth(t, 0, 0.4)) } },
+    move: (t) => { const k = smooth(t, 0.3, 1.1) * (1 - smooth(t, 2, 2.8)); return [-11 * k + 5 * smooth(t, 2.2, 2.9), 0, 6 * k, -5 * k] },
+    frees: [0, 0],
+  },
+  {
+    // head sinks, one small nod, then she jolts awake
+    name: 'doze',
+    label: 'Dozes off',
+    show: 3.7,
+    sitting: true,
+    face: (t) => { const up = smooth(t, 2.7, 2.82); return { blink: 0.97 * smooth(t, 0.1, 1) * (1 - up), surprised: 0.8 * up * (1 - 0.5 * smooth(t, 3.2, 3.7)) } },
+    move: (t) => { const up = smooth(t, 2.7, 2.84), nod = 8 * smooth(t, 1.5, 1.8) * (1 - smooth(t, 1.9, 2.4)), k = smooth(t, 0.3, 2.6); return [(27 * k - nod) * (1 - up) - 7 * up * (1 - smooth(t, 3, 3.6)), 0, 9 * k * (1 - up), 5 * k * (1 - up) - 4 * up * (1 - smooth(t, 3, 3.6))] },
+    frees: [0, 0],
+  },
+  {
+    // over her shoulder and up to the moon behind the station, then back to the visitor
+    name: 'moon',
+    label: 'Looks up at the moon',
+    show: 3.6,
+    face: () => ({}),
+    move: (t) => { const k = smooth(t, 0.1, 1) * (1 - smooth(t, 2.6, 3.4)); return [-24 * k, 58 * k, 0, -4 * k] },
+    frees: [0, 0],
+  },
+  {
+    name: 'curious',
+    label: 'Curious head tilt',
+    show: 1.9,
+    face: (t) => ({ surprised: 0.22 * smooth(t, 0, 0.3) }),
+    move: (t) => { const k = smooth(t, 0, 0.35); return [3 * k, 0, 19 * k, 3 * k] },
+    frees: [0, 0],
+  },
+  {
+    name: 'cheer',
+    label: 'Fist pump cheer',
+    show: 2.1,
+    clip: '/animations/sitting-cheer.anim',
+    from: 0,
+    bones: [...ARM('left'), ...ARM('right'), 'spine', 'chest', 'upperChest', 'neck', 'head'],
+    face: (t) => ({ happy: 0.7 * smooth(t, 0.2, 0.5) }),
+    frees: [1, 1],
+  },
+]
+// the ones she really uses when clicked (the rest wait for the user's choice in ?emotes)
+const PICKED = ['wink', 'wave', 'kiss', 'bashful', 'giggle', 'pout', 'yawn', 'doze', 'moon']
+// left alone, she gets sleepy now and then: same yawn / doze, but she stays where she is
+const SLEEPY = ['yawn', 'doze'].map((n) => REACTIONS.find((x) => x.name === n))
+const sleepyIn = () => 35 + Math.random() * 35 // seconds until the next one
+const WAKE = 0.35 // seconds to wake up when clicked mid-doze
+// seconds after `show`
+const MOVE = { outTo: 0.8, inFrom: 1.1, inTo: 1.9 }
+
+// Reaction clip -> per-bone samplers, so it can be mixed over the running clip
+function makeReaction(vrm, def, clip) {
+  const names = def.bones?.map((n) => vrm.humanoid.getNormalizedBoneNode(n)?.name).filter(Boolean)
+  const tracks = []
+  for (const track of clip.tracks) {
+    const dot = track.name.lastIndexOf('.')
+    const nodeName = track.name.slice(0, dot)
+    if (names && !names.includes(nodeName)) continue
+    const node = vrm.scene.getObjectByName(nodeName)
+    if (!node) continue
+    const prop = track.name.slice(dot + 1)
+    tracks.push({ value: node[prop], base: node[prop].clone(), sample: node[prop].clone(), at: track.createInterpolant() })
+  }
+  return { tracks, duration: clip.duration }
+}
+
+// Shared by all her materials: 1 = solid, 0 = gone. A fine dot pattern instead of
+// real transparency, which would show the inside of her head and clothes.
+const girlFade = { value: 1 }
+
+// each spot's own motion: BODY with that spot's changes
+for (const s of SPOTS) s.motion = { ...BODY, ...s.body }
+const START_ROTATION = [0, FIRST.rotation, 0]
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
@@ -276,9 +404,19 @@ function solveArm(ik, group, upper, lower, hand, fingers, side, blend) {
   }
 }
 
+const ease = (t, from, to) => THREE.MathUtils.smoothstep(t, from, to)
+
+// spots close to a lamp: she reflects less, instead of dimming the lamp
+function applyDim(vrm, dim = 1) {
+  for (const { m, color, shade } of vrm.scene.userData.dimmable ?? []) {
+    m.color.copy(color).multiplyScalar(dim)
+    if (shade) m.uniforms.shadeColorFactor.value.copy(shade).multiplyScalar(dim)
+  }
+}
+
 // Suspense resource for the retargeted clip (loadAnimation is async).
 const clipCache = new Map()
-function useClip(url, vrm) {
+function loadClip(url, vrm) {
   const key = `${url}|${vrm.uuid}`
   if (!clipCache.has(key)) {
     const rec = { status: 'pending', value: null, error: null, promise: null }
@@ -294,10 +432,16 @@ function useClip(url, vrm) {
     )
     clipCache.set(key, rec)
   }
-  const rec = clipCache.get(key)
-  if (rec.status === 'pending') throw rec.promise
-  if (rec.status === 'error') throw rec.error
-  return rec.value
+  return clipCache.get(key)
+}
+function useClips(vrm) {
+  // start all downloads at once, then wait for each
+  const recs = SPOTS.map((s) => loadClip(s.clip, vrm))
+  return recs.map((rec) => {
+    if (rec.status === 'pending') throw rec.promise
+    if (rec.status === 'error') throw rec.error
+    return rec.value
+  })
 }
 
 export default function Character() {
@@ -305,11 +449,15 @@ export default function Character() {
     loader.register((parser) => new VRMLoaderPlugin(parser))
   })
   const vrm = gltf.userData.vrm
-  const clip = useClip(CLIP_URL, vrm)
+  const clips = useClips(vrm)
+  const [hovered, setHovered] = useState(false)
+  useCursor(hovered)
 
   const group = useRef()
   const camera = useThree((s) => s.camera)
   const gl = useThree((s) => s.gl)
+  const clock = useThree((s) => s.clock)
+  const get = useThree((s) => s.get)
 
   // ---- one-time model setup ----
   // Guarded with a userData flag: React StrictMode double-invokes useMemo
@@ -447,11 +595,13 @@ export default function Character() {
     // pure white. Above the knee the brightness flattens out towards the max.
     const hairLimit = { value: new THREE.Vector2(0.55, 0.78) } // knee, max
     const seenMats = new Set()
+    const herMaterials = new Set()
     vrm.scene.traverse((o) => {
       if (!o.isMesh) return
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (seenMats.has(m.uuid)) continue
         seenMats.add(m.uuid)
+        herMaterials.add(m)
         if (m.color) {
           const max = Math.max(m.color.r, m.color.g, m.color.b)
           if (max > ALBEDO_CAP) m.color.multiplyScalar(ALBEDO_CAP / max)
@@ -487,11 +637,6 @@ export default function Character() {
         // glow" from the 2b test. Scale it down so she is lit by the scene
         // (moon + lamps) only. A/B: .eval/stepC-emis-*.png
         if (m.emissive) m.emissive.multiplyScalar(0.12)
-        // spots close to a lamp: she reflects less, instead of dimming the lamp
-        if (SPOT.dim) {
-          m.color?.multiplyScalar(SPOT.dim)
-          m.uniforms?.shadeColorFactor?.value.multiplyScalar(SPOT.dim)
-        }
         // Cloth wins depth ties against the skin it lies on (the drape
         // presses panels close to the body; without this, isolated pixels
         // of skin speckle through at extreme close zoom — phase 2b fix 3).
@@ -507,8 +652,22 @@ export default function Character() {
           )
           m.needsUpdate = true
         }
+        if (m.uniforms) {
+          m.uniforms.girlFade = girlFade
+          m.fragmentShader = m.fragmentShader.replace(
+            'void main() {',
+            `uniform float girlFade;
+void main() {
+  if (girlFade < 1.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= girlFade) discard;`,
+          )
+          m.needsUpdate = true
+        }
       }
     })
+    vrm.scene.userData.dimmable = [...herMaterials]
+      .filter((m) => m.color)
+      .map((m) => ({ m, color: m.color.clone(), shade: m.uniforms?.shadeColorFactor?.value.clone() }))
+    applyDim(vrm, FIRST.dim)
 
     if (import.meta.env.DEV) {
       window.__girlDebug = {
@@ -524,29 +683,61 @@ export default function Character() {
         scale: +s.toFixed(3),
         headBone: !!headBone,
         neckBone: !!neckBone,
-        spot: SPOT.name,
+        spot: FIRST.name,
       }
       window.__girlScene = vrm.scene // dev-only: lets measurement scripts inspect her cost
       window.__vrm = vrm // dev-only: bone-level probes (sit/pose measurement)
+      window.__girlReactions = REACTIONS
       // dev-only live tuning handle for the pose/swing constants
       window.__poseTune = { POSE, SWING, HANDS, BODY }
     }
     return { headBone, neckBone, legBones, armBones, skirtBones, body, fingerBones }
   }, [gltf, vrm])
 
-  // ---- facing: the spot's yaw, or turn toward the initial camera position ----
-  const faceYaw = useMemo(() => {
-    if (SPOT.rotation != null) return SPOT.rotation
-    return Math.atan2(camera.position.x - POS[0], camera.position.z - POS[2])
+  // ---- mixer: one action per spot ----
+  const { mixer, actions } = useMemo(() => {
+    const mixer = new THREE.AnimationMixer(vrm.scene)
+    const actions = clips.map((clip) => mixer.clipAction(clip))
+    return { mixer, actions }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vrm, ...clips])
+  useEffect(() => {
+    actions[SPOTS.indexOf(st.spot)].play()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actions])
+
+  // ---- reactions: loaded after she is on screen, so they don't slow the page ----
+  const reactions = useRef({})
+  useEffect(() => {
+    for (const def of REACTIONS) {
+      if (def.clip) loadAnimation(def.clip).then((clip) => (reactions.current[def.name] = makeReaction(vrm, def, clip)), console.warn)
+    }
+  }, [vrm])
+
+  // dev only: ?emotes = buttons that play each reaction without moving her
+  useEffect(() => {
+    if (!import.meta.env.DEV || !new URLSearchParams(location.search).has('emotes')) return
+    st.stay = true
+    const [x, y, z] = st.spot.position
+    const close = setTimeout(() => {
+      const { controls, camera } = get()
+      controls.minDistance = 1
+      controls.target.set(x, y + 0.85, z)
+      camera.position.set(x + 2.6, y + 2.6, z + 7)
+      camera.zoom = 3
+      camera.updateProjectionMatrix()
+      controls.update()
+    }, 300)
+    const remove = emotePicker(REACTIONS, (react) => {
+      st.react = react
+      st.moveT0 = clock.elapsedTime
+    })
+    return () => {
+      clearTimeout(close)
+      remove()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  // ---- mixer ----
-  const mixer = useMemo(() => {
-    const m = new THREE.AnimationMixer(vrm.scene)
-    m.clipAction(clip).play()
-    return m
-  }, [vrm, clip])
 
   // ---- look-at target object (in the scene graph so its world matrix is valid) ----
   const lookTarget = useMemo(() => new THREE.Object3D(), [])
@@ -569,7 +760,16 @@ export default function Character() {
   // mutable per-frame state
   const st = useMemo(
     () => ({
-      smoothLook: new THREE.Vector3(...POS),
+      spot: FIRST,
+      moveT0: null, // time of the click that made her move
+      react: REACTIONS[0],
+      reactW: 0, // how much of the reaction is mixed in
+      moved: false,
+      idle: false, // yawning or dozing by herself
+      sleepyNext: 20 + Math.random() * 10,
+      sleepyLast: null,
+      wokenAt: null, // clicked while sleepy: she wakes first, then reacts
+      smoothLook: new THREE.Vector3(...FIRST.position),
       smYaw: 0,
       smPitch: 0,
       nextBlink: 1 + Math.random() * 3,
@@ -608,6 +808,16 @@ export default function Character() {
 
   const ik = useMemo(makeIkScratch, [])
 
+  const startReaction = (t) => {
+    // a different reaction each time; only the ones that have loaded
+    const can = REACTIONS.filter(
+      (x) => PICKED.includes(x.name) && x !== st.lastReact && (!x.clip || reactions.current[x.name]) && (!x.standing || !st.spot.skirt) && (!x.sitting || st.spot.skirt),
+    )
+    st.react = st.lastReact = can[Math.floor(Math.random() * can.length)]
+    st.moved = false
+    st.moveT0 = t
+  }
+
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.1)
     const t = state.clock.elapsedTime
@@ -615,10 +825,87 @@ export default function Character() {
     const g = group.current
     if (!g) return
 
+    // ---- left alone: a yawn or a short doze (dozing only when seated) ----
+    if (st.idle && (st.moveT0 == null || (st.wokenAt != null && t >= st.wokenAt + WAKE))) {
+      st.idle = false
+      st.moveT0 = null
+      st.sleepyNext = t + sleepyIn()
+      if (st.wokenAt != null) {
+        st.lastReact = st.react // not the same yawn twice in a row
+        startReaction(t)
+      }
+      st.wokenAt = null
+    } else if (st.moveT0 == null && !st.stay && t >= st.sleepyNext) {
+      const can = SLEEPY.filter((x) => !x.sitting || st.spot.skirt)
+      st.react = st.sleepyLast = can.find((x) => x !== st.sleepyLast) ?? can[0]
+      st.idle = true
+      st.moveT0 = t
+    }
+    const stays = st.stay || st.idle
+
+    // ---- clicked: reaction, fade out, next spot, fade in ----
+    const mt = st.moveT0 == null ? -1 : t - st.moveT0
+    const show = st.react.show
+    const leaving = mt >= 0 && mt < show + MOVE.outTo
+    if (mt >= 0 && stays) {
+      if (mt >= show + 0.6) st.moveT0 = null
+    } else if (mt >= 0) {
+      girlFade.value = mt < show + MOVE.inFrom ? 1 - ease(mt, show, show + MOVE.outTo) : ease(mt, show + MOVE.inFrom, show + MOVE.inTo)
+      if (!st.moved && mt >= show + MOVE.outTo) {
+        st.moved = true
+        st.smirk = 0
+        st.nextBlink = t + 3
+        const from = actions[SPOTS.indexOf(st.spot)]
+        st.spot = SPOTS[(SPOTS.indexOf(st.spot) + 1) % SPOTS.length]
+        const to = actions[SPOTS.indexOf(st.spot)]
+        if (to !== from) {
+          from.stop()
+          to.reset().play()
+        }
+        g.position.set(...st.spot.position)
+        g.rotation.y = st.spot.rotation
+        applyDim(vrm, st.spot.dim)
+        // the seated drape stretches the skirt: hand it back to the cloth physics at rest
+        for (const chains of Object.values(skirtBones)) {
+          for (const bone of Object.values(chains).flat()) {
+            if (!bone) continue
+            bone.quaternion.copy(bone.userData.__baseQuat)
+            bone.position.copy(bone.userData.__basePos)
+            bone.scale.copy(bone.userData.__baseScale)
+          }
+        }
+        st.smoothLook.copy(camera.position)
+        st.smYaw = st.smPitch = 0
+        st.moodUntil = 0
+        st.moodNext = t + 6
+        st.sleepyNext = t + sleepyIn()
+        if (import.meta.env.DEV) window.__girlDebug.spot = st.spot.name
+      }
+      if (mt >= show + MOVE.inTo) {
+        st.moveT0 = null
+        girlFade.value = 1
+      }
+    }
+    const SPOT = st.spot
+    const BODY_NOW = SPOT.motion
+
     // undo last frame's body motion first: the mixer skips unchanged tracks,
     // so the added rotation would otherwise pile up
     for (const b of Object.values(body)) b.bone.quaternion.copy(b.clip)
+    const reaction = reactions.current[st.react.name]
+    if (st.reactW > 0 && reaction) for (const k of reaction.tracks) k.value.copy(k.base)
     mixer.update(dt)
+    // ---- the reaction, mixed over the spot's clip ----
+    st.reactW = leaving ? ease(mt, 0, 0.4) * (stays ? 1 - ease(mt, show, show + 0.5) : 1) * (st.wokenAt == null ? 1 : 1 - ease(t, st.wokenAt, st.wokenAt + WAKE)) : 0
+    if (st.reactW > 0 && reaction) {
+      const at = (st.react.from + mt) % reaction.duration
+      for (const k of reaction.tracks) {
+        k.base.copy(k.value)
+        k.sample.fromArray(k.at.evaluate(at))
+        if (k.value.isQuaternion) k.value.slerp(k.sample, st.reactW)
+        else k.value.lerp(k.sample, st.reactW)
+      }
+    }
     for (const b of Object.values(body)) b.clip.copy(b.bone.quaternion)
 
     // ---- where should she look? pointer on a plane in front of her face,
@@ -633,7 +920,8 @@ export default function Character() {
     }
     const planePoint = tmp.v3.copy(headWorld).addScaledVector(facing, 0.35)
     const tracker = trackerRef.current
-    const hit = tracker ? tracker.sample(camera, planePoint, facing, tmp.v1) : null
+    // she looks straight at the visitor while reacting
+    const hit = tracker && (!leaving || st.idle) ? tracker.sample(camera, planePoint, facing, tmp.v1) : null
     if (hit) st.smoothLook.lerp(hit, 1 - Math.exp(-12 * dt))
     else st.smoothLook.lerp(camera.position, 1 - Math.exp(-6 * dt))
     lookTarget.position.copy(st.smoothLook)
@@ -650,12 +938,17 @@ export default function Character() {
     // into a calm face. The smirk (sly smile + lowered lids) fades in only
     // during the happy leg-swing moments. "relaxed" is the VRM 0.x "fun"
     // preset, this model's light smile.
-    const smirkOn = st.moodHappy && t < st.moodUntil
+    const face = st.reactW > 0 && st.react.face ? st.react.face(mt) : {}
+    const smirkOn = (leaving && !st.react.face) || (st.moodHappy && t < st.moodUntil)
     st.smirk += ((smirkOn ? 1 : 0) - st.smirk) * (1 - Math.exp(-5 * dt))
     const lids = 0.22 * st.smirk
-    vrm.expressionManager?.setValue('blink', Math.max(blink, lids))
+    // no blinks or lowered lids while she reacts: they would close the other eye too
+    const wink = leaving && st.react.wink != null ? ease(mt, st.react.wink, st.react.wink + 0.12) * (st.stay ? 1 - ease(mt, show, show + 0.15) : 1) : 0
+    vrm.expressionManager?.setValue('blinkLeft', wink)
+    vrm.expressionManager?.setValue('blink', leaving ? (face.blink ?? 0) * st.reactW : Math.max(blink, lids))
+    for (const n of ['happy', 'surprised', 'aa', 'ou']) vrm.expressionManager?.setValue(n, (face[n] ?? 0) * st.reactW)
     vrm.expressionManager?.setValue('relaxed', 0.6 * st.smirk)
-    vrm.expressionManager?.setValue('angry', 0.3 - 0.1 * st.smirk)
+    vrm.expressionManager?.setValue('angry', st.react.face && st.reactW > 0 ? THREE.MathUtils.lerp(0.3, face.angry ?? 0, st.reactW) : 0.3 - 0.1 * st.smirk)
 
     const D2R = Math.PI / 180
     const spinGroup = (bone, ex, ey, ez) => {
@@ -674,27 +967,34 @@ export default function Character() {
     {
       const wave = (period, phase = 0) => Math.sin((t * 2 * Math.PI) / period + phase)
       const k = D2R * st.poseBlend // eased in, so nothing jumps on load
-      const breath = wave(4.1) * BODY.breath
-      const sway = (wave(7.3) * 0.65 + wave(11.9, 1) * 0.35) * BODY.sway
-      const rock = (wave(6.1, 2) * 0.6 + wave(9.7) * 0.4) * BODY.rock
-      const twist = Math.sin(st.phL - 0.5) * BODY.legTwist * st.moodAmp
-      const tilt = wave(8.9, 0.7) * BODY.headTilt + st.smirk * BODY.smirkTilt
+      const breath = wave(4.1) * BODY_NOW.breath
+      const sway = (wave(7.3) * 0.65 + wave(11.9, 1) * 0.35) * BODY_NOW.sway
+      const rock = (wave(6.1, 2) * 0.6 + wave(9.7) * 0.4) * BODY_NOW.rock
+      const twist = Math.sin(st.phL - 0.5) * BODY_NOW.legTwist * st.moodAmp
+      const tilt = wave(8.9, 0.7) * BODY_NOW.headTilt + st.smirk * BODY_NOW.smirkTilt
       const spin = (n, x, y, z) => spinGroup(body[n]?.bone, x * k, y * k, z * k)
+      if (st.reactW > 0 && st.react.move) {
+        const [pitch, yaw, side, lean] = st.react.move(mt).map((v) => v * st.reactW)
+        spin('chest', lean, 0, 0)
+        spin('neck', pitch * 0.4, yaw * 0.4, side * 0.4)
+        spin('head', pitch * 0.6, yaw * 0.6, side * 0.6)
+      }
       spin('hips', rock * 0.25, twist * 0.5, sway * 0.3)
-      spin('spine', BODY.lean * 0.5 + rock * 0.5, -twist * 0.4, sway * 0.5)
-      spin('chest', BODY.lean * 0.5 + rock * 0.5 - breath * 0.6, -twist * 0.6, sway * 0.4)
+      spin('spine', BODY_NOW.lean * 0.5 + rock * 0.5, -twist * 0.4, sway * 0.5)
+      spin('chest', BODY_NOW.lean * 0.5 + rock * 0.5 - breath * 0.6, -twist * 0.6, sway * 0.4)
       spin('upperChest', -breath * 0.6, 0, -sway * 0.2)
-      spin('leftShoulder', 0, 0, breath * 0.9 - BODY.shoulderDrop)
-      spin('rightShoulder', 0, 0, BODY.shoulderDrop - breath * 0.9)
-      spin('neck', -BODY.lean * 0.5 - rock * 0.4, twist * 0.2, -sway * 0.4 + tilt * 0.4)
-      spin('head', -BODY.lean * 0.4 - rock * 0.3, twist * 0.2, -sway * 0.4 + tilt * 0.6)
+      spin('leftShoulder', 0, 0, breath * 0.9 - BODY_NOW.shoulderDrop)
+      spin('rightShoulder', 0, 0, BODY_NOW.shoulderDrop - breath * 0.9)
+      spin('neck', -BODY_NOW.lean * 0.5 - rock * 0.4, twist * 0.2, -sway * 0.4 + tilt * 0.4)
+      spin('head', -BODY_NOW.lean * 0.4 - rock * 0.3, twist * 0.2, -sway * 0.4 + tilt * 0.6)
     }
 
     // ---- vrm update: humanoid pose transfer, eye lookAt, expressions, springs ----
     vrm.update(dt)
     // While she eases into the pose, keep the hair at rest: with slow frames it
     // got dragged through her shoulder on load and stayed flipped in front.
-    if (st.poseBlend < 0.97) vrm.springBoneManager?.reset()
+    // Same while she is invisible between two spots.
+    if (st.poseBlend < 0.97 || (st.moved && mt >= 0 && mt < show + MOVE.inFrom)) vrm.springBoneManager?.reset()
 
     // ---- additive pose corrections + leg swing (phase 2b fix 3): raw-bone
     // group-space euler deltas premultiplied in parent space, same pattern
@@ -757,8 +1057,14 @@ export default function Character() {
     // ---- hands planted on the cap rail (two-bone IK, eased in over ~1 s) ----
     st.poseBlend += (1 - st.poseBlend) * (1 - Math.exp(-3 * dt))
     if (SPOT.hands && armBones.lHand && armBones.rHand) {
-      solveArm(ik, g, armBones.lUpper, armBones.lLower, armBones.lHand, fingerBones[0], 1, st.poseBlend)
-      solveArm(ik, g, armBones.rUpper, armBones.rLower, armBones.rHand, fingerBones[1], -1, st.poseBlend)
+      solveArm(ik, g, armBones.lUpper, armBones.lLower, armBones.lHand, fingerBones[0], 1, st.poseBlend * (1 - st.reactW * st.react.frees[0]))
+      solveArm(ik, g, armBones.rUpper, armBones.rLower, armBones.rHand, fingerBones[1], -1, st.poseBlend * (1 - st.reactW * st.react.frees[1]))
+    }
+
+    if (st.react.raise && st.reactW > 0) {
+      // only while the hand is at her face; it opens outwards afterwards
+      const up = st.reactW * (1 - ease(mt, 1.5, 2.1)) * st.react.raise * D2R
+      spinGroup(armBones.lUpper, -up, 0, 0)
     }
 
     if (legBones.lUpper && legBones.rUpper && legBones.lLower && legBones.rLower) {
@@ -872,8 +1178,26 @@ export default function Character() {
 
   return (
     <>
-      <group ref={group} name="girl" position={POS} rotation={[0, faceYaw, 0]}>
+      <group ref={group} name="girl" position={FIRST.position} rotation={START_ROTATION}>
         <primitive object={vrm.scene} />
+        {/* click area: a simple box around her, never drawn */}
+        <mesh
+          position={[0, 0.72, 0.1]}
+          visible={false}
+          onPointerOver={(e) => {
+            e.stopPropagation()
+            setHovered(true)
+          }}
+          onPointerOut={() => setHovered(false)}
+          onClick={(e) => {
+            e.stopPropagation()
+            if (e.delta > 6 || st.stay) return // a drag
+            if (st.idle) st.wokenAt ??= clock.elapsedTime
+            else if (st.moveT0 == null) startReaction(clock.elapsedTime)
+          }}
+        >
+          <boxGeometry args={[0.55, 1.45, 0.6]} />
+        </mesh>
       </group>
       <primitive object={lookTarget} />
     </>

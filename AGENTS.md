@@ -96,5 +96,7 @@ When something goes wrong, the orchestrator adds one line: what happened → wha
 - **Uneven lanterns:** a light was hung where it helped the numbers, so it looked random to the user. → A new light must be
   an object that belongs in the scene, matches its neighbours and is placed evenly. Agree on it with the user first.
 - **Flipped hair on slow loads:** physics looked fine on this fast computer only. → Also test loading with a slowed CPU.
+- **Borrowed pose, wrong prop:** the lean clip was made for a wall, so against a thin post she looked like she was falling. →
+  Match the clip to the object, and look at it from the default view before showing it.
 - **Old version in an open tab:** her colours are set once per page load, so the user judged the old face while the new lamp
   had already appeared. → If the user's screenshot doesn't match a fresh browser, check for a stale tab before re-tuning.

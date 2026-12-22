@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
@@ -12,8 +12,10 @@ import { RiverFx } from './components/scene/River'
 import Atmosphere from './components/scene/Atmosphere'
 import Cat from './components/scene/Cat'
 import Character from './components/scene/Character'
-import SectionLabels from './components/scene/SectionLabels'
 import VNTextBox from './components/VNTextBox'
+
+// Section ids, left to right as the objects stand on the platform.
+const SECTION_IDS = ['about', 'contact', 'education', 'projects', 'github', 'skills', 'certificates']
 
 // Camera framing: pull back on narrow/portrait screens so the station and
 // the bridge both stay in frame (horizontal FOV shrinks with aspect).
@@ -69,6 +71,44 @@ export default function App() {
   // dev-only ?nogirl URL param: hides the girl so her cost can be measured
   const showGirl = !(import.meta.env.DEV && new URLSearchParams(window.location.search).has('nogirl'))
 
+  // ---- section opening state ----
+  const [openSection, setOpenSection] = useState(null)
+  const [welcomeGone, setWelcomeGone] = useState(false)
+  const [highlight, setHighlight] = useState(null)
+  // touch screens have no hover: they get diamond markers instead
+  const [isTouch] = useState(
+    () => window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0,
+  )
+
+  const openSectionFn = useCallback((id) => {
+    setOpenSection(id)
+    setWelcomeGone(true) // the welcome line goes away once a section opens
+  }, [])
+  const closeBox = useCallback(() => {
+    setOpenSection(null)
+    setWelcomeGone(true)
+  }, [])
+  const handleHover = useCallback((id) => setHighlight(id), [])
+  const handleHoverOut = useCallback((id) => setHighlight((cur) => (cur === id ? null : cur)), [])
+
+  // pointer cursor while something clickable is highlighted
+  useEffect(() => {
+    document.body.style.cursor = highlight ? 'pointer' : ''
+    return () => {
+      document.body.style.cursor = ''
+    }
+  }, [highlight])
+
+  // what the text box shows: the open section, else the one-time welcome
+  const box = useMemo(() => {
+    if (openSection) {
+      const s = content.sections[openSection]
+      return { id: openSection, name: s.name, pages: s.pages }
+    }
+    if (!welcomeGone) return { id: 'welcome', name: content.vn.welcomeName, pages: [{ text: content.vn.welcome }] }
+    return null
+  }, [openSection, welcomeGone])
+
   return (
     <div className="app" style={palette.cssVars}>
       <Canvas
@@ -90,12 +130,18 @@ export default function App() {
         <Suspense fallback={null}>
           <Sky />
           <Scenery />
-          <Station />
+          <Station
+            highlight={highlight}
+            openSection={openSection}
+            isTouch={isTouch}
+            onHover={handleHover}
+            onHoverOut={handleHoverOut}
+            onOpen={openSectionFn}
+          />
           <TownFx />
           <RiverFx />
           <Atmosphere />
           <Cat />
-          {import.meta.env.DEV && new URLSearchParams(window.location.search).has('names') && <SectionLabels />}
         </Suspense>
 
         {/* her own Suspense boundary: the scene stays visible while the
@@ -153,7 +199,24 @@ export default function App() {
         <a href={content.links.plainHref}>{content.links.plainLabel}</a>
       </nav>
 
-      <VNTextBox vn={content.vn} />
+      {/* keyboard path to every section: hidden until it receives focus */}
+      <nav className="section-nav" aria-label={content.vn.navLabel}>
+        {SECTION_IDS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => openSectionFn(id)}
+            onFocus={() => setHighlight(id)}
+            onBlur={() => setHighlight((cur) => (cur === id ? null : cur))}
+            onMouseEnter={() => setHighlight(id)}
+            onMouseLeave={() => setHighlight((cur) => (cur === id ? null : cur))}
+          >
+            {content.sections[id].name}
+          </button>
+        ))}
+      </nav>
+
+      <VNTextBox box={box} onClose={closeBox} />
     </div>
   )
 }

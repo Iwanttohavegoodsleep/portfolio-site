@@ -15,15 +15,15 @@ Pinned: `three@0.187.x` (newer breaks the `postprocessing` peer dependency).
 ## Scene layout: Tsukimidai station (approved; see `docs/specs/2026-12-21-station-setting-design.md`)
 - One floating diorama "slab" holds the scene; its edges fade into fog. Reference: `mockups/station.html`.
 - Big moon low over the station, the brightest thing on screen. The city skyline and radio tower glow far off.
-- Small local station: short canopy, wooden shelter + bench, name board 月見台 Tsukimidai, timetable, phone,
-  vending machine, one lamp post, back fence, two lit houses, a tree, telephone poles and wires.
+- Open wooden platform, left to right: name board 月見台, phone, lamp post, timetable, tiled shelter + bench, departure
+  board with the commit graph over the lockers and stamp stand. Behind it a wooden station house. Nothing may stand in
+  front of a clickable object.
 - The platform ends at a steel truss railway bridge over a river that runs under the tracks between grassy
   embankments with a lamp-lit path. Every 2–4 min (random) a train passes through without stopping, along the platform
   and over the bridge, alternating direction; lit windows sweep the platform and reflect in the river, her hair sways
   (spring bones) and she turns to watch it. Tracks are empty between passes.
 - Fireflies over the bank; reflections of moon and lamps in the river.
-- Clickable objects: name board → About, shelter → Projects, timetable → Education, vending machine → GitHub,
-  phone → Contact, lamp post → Skills.
+- Clickable objects: see the site map in AGENTS.md.
 - Models: better-quality CC0 GLB files from **Quaternius** (smooth stylized) and **Poly Haven** in
   `public/models/`, loaded with `useGLTF`. **No blocky voxel / Kenney-style packs.** Primitives are only for small filler
   props. Credit sources in `public/CREDITS.md`.
@@ -40,10 +40,8 @@ Pinned: `three@0.187.x` (newer breaks the `postprocessing` peer dependency).
 - Model: `public/models/character.vrm` (silver-haired, red-eyed VRoid girl; credit not required, see `public/CREDITS.md`).
   Backup: `character-elizabeth.vrm` (credit to soraa required if it is ever used). Keep a small "Credits" link anyway.
 - Load with `@pixiv/three-vrm` (`VRMLoaderPlugin` on drei's `useLoader(GLTFLoader)`); call `vrm.update(delta)` each frame.
-- **She moves around (required).** Each scene defines 4–6 spawn spots in one list (position, facing, animation),
-  e.g. sits on a bench, leans on a wall, stands on a ledge, looks around. She moves to a new random spot
-  (never the same one twice in a row) every 40–60 s, when a section opens, and on each page load.
-  Transition: a quick fade/"blink away" with a few sparkles, then she reappears. Cat-like and mischievous, no walking paths.
+- **She moves when clicked.** `SPOTS` in Character.jsx: sign → bench → departure board → lamp post → sign. Click = wink and
+  smirk, dotted fade out, fade in at the next spot. No walking.
 - **Animations are ready-made, never hand-posed. Mixamo only** (no VRoid VRMA pack: its license forbids
   extractable distribution, which a public website is). Convert each FBX with `scripts/convert-animation.mjs` (it uses
   three-vrm's Mixamo example loader) into `public/animations/*.anim`. Raw FBX files stay in ~/Downloads/animations, never in the repo:

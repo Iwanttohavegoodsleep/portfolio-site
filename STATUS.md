@@ -55,7 +55,7 @@ Updated: 2026-12-22. Keep this file short (under ~80 lines). Overwrite outdated 
 - [ ] 3 VN text box + sections. [ ] 4 Plain view + resume PDF + mobile. [ ] 5 Polish (deploy only if asked).
 
 ## Waiting on the user
-- OK on the station look, and whether to commit it. (Better projects are still being made: keep Hubas and Manga Shelf in content.json as stand-ins, don't ask again;
+- OK to remove the unused emotes (surprised, curious, cheer + `sitting-cheer.anim`), the `/?emotes` page and `leaning-wall.anim`? (Better projects are still being made: keep Hubas and Manga Shelf in content.json as stand-ins, don't ask again;
   the user will say when new ones are ready.)
 
 ## Known loose ends
@@ -75,13 +75,25 @@ Updated: 2026-12-22. Keep this file short (under ~80 lines). Overwrite outdated 
   to renew or move it (~$12/yr elsewhere). Plan: free Cloudflare Pages (25 MiB per file; our biggest is ~19 MB), not set up.
 - Before deploy, ask to remove unused `character-elizabeth.vrm`.
 
-## Next step: WAITING for the user's OK on the station look (in the real scene, NOT committed)
-User chose (2026-12-22) mockup C's open layout with B's wood, tiles and paper, then asked for a lit commit board and a more real
-Japanese station. Done: station house (`StationHouse.jsx`), signs and lit board (`signs.jsx`), edge tiles, blossom tree, shelter
-ends fixed, plain colours merged into one material (`batch.jsx`). Check PASS: 125 draw calls, 97k triangles (limit 100k!), 60 fps.
-1. Dev switches: `?names` shows section labels, `?spot=bench|board|lamppost` moves her. Shots: `.eval/tools/` spots, draft, quick, close.
-2. Left on the look: real GitHub data (squares in `signs.jsx` are copied by eye), phone framing (station small), one track pole
-   crosses the name sign from straight in front.
-3. Then build: hover glow + names, click an object -> text box, click her -> smirk/wink -> fade -> next spot (`dim` is per spot and
-   set once at load, so it must become switchable). Full evaluator round before the phase is called done.
-4. Never commit raw .fbx; old sitting-idle.fbx is in git history: ask before rewriting it.
+## Next step: phase 3, clicking (started 2026-12-22; station look approved, committed and pushed as 1fc9ab0)
+1. DONE by Vibe: clickable objects + text box (report: `.eval/phase3-click-builder-report.md`). Claude reshaped the hover glow
+   (`Hotspot.jsx`; check with `.eval/tools/hover.mjs`).
+2. Claude did her part in Character.jsx: click her -> random reaction (wink, wave, blown kiss, giggle, pout, yawn, looks up at the moon, dozes off when seated, bashful at the lamp post; user's choice; never the
+   same twice in a row; `REACTIONS`) -> fade -> next spot. At the lamp post she stands beside it (user: the lean looked weird).
+   Tests: `.eval/tools/move.mjs`, `react.mjs`, `random.mjs` (max ~4 pages at once, more makes them time out). Black frames in screenshots are the tool, not the site (`black.mjs` proves it).
+   `public/animations/leaning-wall.anim` is now unused: ask the user before deleting.
+   Left alone she also yawns or dozes off by herself (user, 2026-12-22): first after 20-30 s, then every 35-70 s, dozing only when seated,
+   stays in her spot; a click wakes her first, then she reacts (`SLEEPY`, `sleepyIn` in Character.jsx). Not covered by the evaluation yet.
+3. **Sections open as "Touch the object" (user picked B, 2026-12-22, wants it improved, with photos of the projects).** Replaces the
+   VN text box. Improved mockup, WAITING FOR THE USER'S OK: http://localhost:5173/mockups/panels-b.html (first round: panels.html).
+   Object flies up from the platform, station softly blurred behind, ◀ ▶ to neighbours, lockers open by themselves, posters open to
+   photos + details. Hubas photos are real (`mockups/panels/hubas-*.jpg`); Manga Shelf has none, uses a drawn cover.
+   User (2026-12-22): Hubas is the only project to show for real; two more are being built; Manga Shelf stays as a placeholder with
+   its drawn cover. The wall must take 3 posters, and new projects are added only through content.json + image files.
+   Short build plan sent in chat, WAITING FOR THE USER'S OK.
+   After the OK: short design, build via Vibe, then update AGENTS.md + style guide. Don't polish VNTextBox.jsx.
+4. DONE: Antigravity PASS on clicking + her + scene, no must-fix (`.eval/phase3-click-eval-report.md`; text box skipped on purpose).
+   Nice to have: her "surprised" face never shows (the model spells it `Surprised`). Next: user looks -> ask to commit.
+5. After that: real GitHub data (squares in `signs.jsx` are copied by eye), phone framing (station small), passing train, plain view
+   + resume PDF, polish (petals, a track pole crosses the name sign from the front). Triangles 97k of 100k: simplify before adding.
+6. Never commit raw .fbx; old sitting-idle.fbx is in git history: ask before rewriting it.

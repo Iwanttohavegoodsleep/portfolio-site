@@ -1,7 +1,9 @@
 import { palette } from '../../theme'
+import content from '../../content.json'
 import { toonMaterial, glowMaterial } from './toon.jsx'
 import { geo, part, Batched } from './batch.jsx'
 import { CommitBoard, NameSign, PillarPlate, EdgeTiles } from './signs.jsx'
+import Hotspot from './Hotspot'
 
 // ---------------------------------------------------------------------------
 // Static scenery (platform + canopy): merged into the scene-wide static
@@ -46,9 +48,12 @@ export const stationStaticParts = [
 ]
 
 // ---------------------------------------------------------------------------
-// The six clickable section objects. Each stays a separate NAMED group
-// (name = section id, wired up in phase 2c) and is merged internally per
-// material. Positions/rotations are the group transforms from step A.
+// The seven clickable section objects. Each stays a separate NAMED group
+// (name = section id) and is merged internally per material. Positions/
+// rotations are the group transforms from step A. Each group also carries a
+// Hotspot: invisible hit box(es) + hover glow + name label + touch marker.
+// Hit boxes hug the visible surfaces and stay clear of the girl's body at
+// every spawn spot (see Hotspot.jsx), so her own clicks always win.
 // ---------------------------------------------------------------------------
 
 // Station name board: two posts, cream board, 月見台 big + Tsukimidai small.
@@ -202,20 +207,86 @@ const stampParts = [
   ...[-0.18, -0.06, 0.06, 0.18].map((x) => part(geo.torus(0.04, 0.009, 5, 14), toonMaterial(palette.accent), [x, 0.86, -0.13])),
 ]
 
-export default function Station() {
+export default function Station({ highlight, openSection, isTouch, onHover, onHoverOut, onOpen }) {
+  const hot = (id) => ({
+    id,
+    label: content.sections[id].name,
+    highlighted: highlight === id,
+    named: isTouch && openSection === id,
+    isTouch,
+    onHover,
+    onHoverOut,
+    onOpen,
+  })
   return (
     <group>
       <Batched name="about" position={[-6.4, 0.5, -0.2]} parts={nameBoardParts}>
         <NameSign width={1.68} height={0.74} position={[0, 1.12, 0.037]} />
+        <Hotspot
+          {...hot('about')}
+          parts={nameBoardParts}
+          boxes={[{ center: [0, 0.775, 0], size: [2.0, 1.55, 0.22] }]}
+          top={[0, 1.9, 0]}
+        />
       </Batched>
-      <Batched name="projects" position={[-1.5, 0.5, -0.55]} parts={shelterParts} />
-      <Batched name="education" position={[-3.3, 0.5, -0.3]} rotation={[0, 0.08, 0]} parts={timetableParts} />
-      <Batched name="contact" position={[-5.05, 0.5, -0.15]} rotation={[0, 0.1, 0]} parts={payphoneParts} />
+      <Batched name="projects" position={[-1.5, 0.5, -0.55]} parts={shelterParts}>
+        {/* four boxes (roof, back wall, two side walls) so the bench
+            interior where the girl sits stays outside every hit box */}
+        <Hotspot
+          {...hot('projects')}
+          parts={shelterParts}
+          boxes={[
+            { center: [0, 1.75, 0], size: [2.6, 0.6, 1.7] },
+            { center: [0, 0.725, -0.675], size: [2.6, 1.45, 0.35] },
+            { center: [-1.1, 0.725, 0], size: [0.4, 1.45, 1.2] },
+            { center: [1.1, 0.725, 0], size: [0.4, 1.45, 1.2] },
+          ]}
+          top={[0, 2.4, 0]}
+        />
+      </Batched>
+      <Batched name="education" position={[-3.3, 0.5, -0.3]} rotation={[0, 0.08, 0]} parts={timetableParts}>
+        <Hotspot
+          {...hot('education')}
+          parts={timetableParts}
+          boxes={[{ center: [0, 0.725, 0], size: [1.0, 1.45, 0.2] }]}
+          top={[0, 1.8, 0]}
+        />
+      </Batched>
+      <Batched name="contact" position={[-5.05, 0.5, -0.15]} rotation={[0, 0.1, 0]} parts={payphoneParts}>
+        <Hotspot
+          {...hot('contact')}
+          parts={payphoneParts}
+          boxes={[{ center: [0.03, 0.665, 0.01], size: [0.78, 1.33, 0.62] }]}
+          top={[0.03, 1.7, 0.01]}
+        />
+      </Batched>
       <Batched name="github" position={[1.2, 0.5, -0.6]} parts={boardParts}>
         <CommitBoard width={2.58} height={0.6} position={[0, 1.78, 0.048]} />
+        {/* top face stops just under the girl's seat on the cap rail; the
+            lockers and stamp stand below open their own sections */}
+        <Hotspot
+          {...hot('github')}
+          parts={boardParts}
+          boxes={[{ center: [0, 1.665, 0], size: [2.8, 0.93, 0.3] }]}
+          top={[0, 2.45, 0]}
+        />
       </Batched>
-      <Batched name="skills" position={[0.55, 0.5, -0.5]} parts={lockerParts} />
-      <Batched name="certificates" position={[1.8, 0.5, -0.4]} rotation={[0, 0.12, 0]} parts={stampParts} />
+      <Batched name="skills" position={[0.55, 0.5, -0.5]} parts={lockerParts}>
+        <Hotspot
+          {...hot('skills')}
+          parts={lockerParts}
+          boxes={[{ center: [0, 0.56, 0.01], size: [1.24, 1.12, 0.46] }]}
+          top={[0, 1.45, 0.01]}
+        />
+      </Batched>
+      <Batched name="certificates" position={[1.8, 0.5, -0.4]} rotation={[0, 0.12, 0]} parts={stampParts}>
+        <Hotspot
+          {...hot('certificates')}
+          parts={stampParts}
+          boxes={[{ center: [0, 0.5, 0.02], size: [0.66, 1.0, 0.46] }]}
+          top={[0, 1.3, 0.02]}
+        />
+      </Batched>
       <Batched position={[-4.05, 0.5, 0.75]} parts={lampPostParts}>
         {/* also lights the name board and her on it */}
         <pointLight position={[-0.45, 1.72, 0.1]} color={palette.platformLight} intensity={7} distance={6} decay={2} />
