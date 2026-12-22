@@ -170,17 +170,22 @@ const vendingParts = (() => {
 
 // One lamp post with a warm lantern head. The head sits below the canopy
 // roof line so its light pools on the platform, not on rooftops.
-const lampPostParts = [
+// `dir` is the side the arm points to (1 = right, -1 = left).
+const lampPost = ([x, y, z], dir) => [
   // base
-  part(geo.cyl(0.11, 0.13, 0.12, 10), toonMaterial(palette.wallShade), [0, 0.06, 0]),
+  part(geo.cyl(0.11, 0.13, 0.12, 10), toonMaterial(palette.wallShade), [x, y + 0.06, z]),
   // pole
-  part(geo.cyl(0.045, 0.06, 1.9, 10), toonMaterial(palette.metal), [0, 1.01, 0], { ink: 0.01 }),
+  part(geo.cyl(0.045, 0.06, 1.9, 10), toonMaterial(palette.metal), [x, y + 1.01, z], { ink: 0.01 }),
   // arm
-  part(geo.box(0.5, 0.05, 0.05), toonMaterial(palette.metal), [0.22, 1.94, 0]),
+  part(geo.box(0.5, 0.05, 0.05), toonMaterial(palette.metal), [x + 0.22 * dir, y + 1.94, z]),
   // lantern head
-  part(geo.sphere(0.11, 12, 12), glowMaterial(palette.lampGlow, 1.5), [0.42, 1.82, 0]),
-  part(geo.cone(0.15, 0.1, 10), toonMaterial(palette.roof), [0.42, 1.96, 0]),
+  part(geo.sphere(0.11, 12, 12), glowMaterial(palette.lampGlow, 1.5), [x + 0.42 * dir, y + 1.82, z]),
+  part(geo.cone(0.15, 0.1, 10), toonMaterial(palette.roof), [x + 0.42 * dir, y + 1.96, z]),
 ]
+const lampPostParts = lampPost([0, 0, 0], 1)
+// its twin at the right end of the platform, past the sign: scenery only,
+// its real light is in Scenery.jsx
+stationStaticParts.push(...lampPost([2.8, 0.5, 1.05], 1))
 
 export default function Station() {
   return (

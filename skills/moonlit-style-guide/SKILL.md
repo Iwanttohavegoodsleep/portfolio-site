@@ -62,7 +62,8 @@ Anime / painted, like a visual-novel background you can rotate: cel-shaded toon 
 outlines, flat painted shadows, glowing moon and windows. Never blocky voxel or plain low-poly. See `r3f-diorama`.
 
 ## Lighting (3D)
-- Moonlight: a cool directional light from the moon's direction, plus a soft low ambient light.
+- Moonlight: a cool directional light from the moon's direction, plus a soft low ambient light. Keep the night dark:
+  if a spot is hard to see, add a small visible lamp there instead of raising the overall light.
 - Warm point lights in lamps and windows for contrast. Bloom only on emissive things (moon, lamps, windows).
 - Fog fades the diorama edges into the moonlit horizon blue `#2A3A66`.
 

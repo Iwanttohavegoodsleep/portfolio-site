@@ -47,19 +47,16 @@ Updated: 2026-12-22. Keep this file short (under ~80 lines). Overwrite outdated 
 - Repo: github.com/Iwanttohavegoodsleep/portfolio-site (public, branch master). Push after each approved phase.
 
 - Resume details (user, 2026-12-22): in `src/content.json`, from ~/Music/Bibera_Resume.pdf. NEVER include the thesis
-  (complaint detection). Phone left out because the repo is public. Don't publish that PDF: it has the thesis.
+  (complaint detection). Phone left out because the repo is public; their resume email is OK'd. Don't publish that PDF: it has the thesis.
 
 ## Phases
 - [x] 0 Mockups (palettes, settings, station). [x] 1 Colour test (evaluator PASS).
-- [~] 2 Diorama v1: 2a station scene + 2b girl/cat test done and pushed (21e615c). Now 2b fix 3 (see Next step), then
-  sleeping cat, lighter phone girl, full 2b, 2c (train + GitHub + hotspots). Push after the user OKs.
+- [~] 2 Diorama v1: station scene + girl on the sign done and pushed (a0161ab). Now sleeping cat + phone girl, then
+  click-her spots, 2c (train + GitHub + hotspots). Push after the user OKs.
 - [ ] 3 VN text box + sections. [ ] 4 Plain view + resume PDF + mobile. [ ] 5 Polish (deploy only if asked).
 
 ## Waiting on the user
 - Their better project list: the two in content.json (Hubas, Manga Shelf) are stand-ins they want to replace.
-- Look at the girl live, OK the commit + push. Is their resume email OK in the public repo?
-- Click-her spots: proposed sign, shelter bench next to the cat, standing by the vending machine.
-- Keep PyTorch / scikit-learn / pandas / Hugging Face in skills, or drop them with the thesis?
 
 ## Known loose ends
 - Delete `public/preview/character.html` before deploy (dev-only).
@@ -72,10 +69,14 @@ Updated: 2026-12-22. Keep this file short (under ~80 lines). Overwrite outdated 
 - Evaluator/builder reports: `.eval/` (gitignored).
 
 ## Next step
-1. Girl rework PASSED the Antigravity eval (2026-12-22, .eval/phase2b-girl-rework-report.md), nothing left to fix.
-2. NOW: waiting for the user's look at :5173 and their OK to commit + push (public repo: ask about the resume email).
-3. Then: .eval/specs/phase2b-cat-model.md (model READY at public/models/props/sleeping-cat.glb; note: it is unlit, so
-   darken it for night, and its outline is dark red, so recolour it), .eval/specs/phase2b-mobile-girl.md.
-4. Then full 2b. User idea (2026-12-22): click her → quick emote (smirk/wink) → slow fade out → fades in at another
-   spot. Each spot needs its own good pose. Show the spot list before building → 2c (train, GitHub, hotspots).
-State now: last commit 21e615c (pushed); everything since is uncommitted. Moon = sky object elev 1° (fix 2).
+1. DONE, passed Antigravity round 2, user OK'd, committed and pushed 2026-12-22: phone girl (5.9 MB), sleeping cat, second
+   lamp post, silver hair, brighter face. User wants the night dark: no overall brightening.
+2. NEXT: the click feature (item 4). The standing spot needs a standing idle from Mixamo (user must download it; hand-made
+   full-body poses were rejected). User should confirm her face after reloading the tab (their last screenshot was stale).
+3. Open question: convert the Mixamo FBX to our own format (public repo shares the raw file)?
+   Hosting idea (user asked 2026-12-22, undecided): .dev is ~$8-9 first year, ~$12-13/yr after (Cloudflare, Porkbun); free
+   hosting on Cloudflare Pages fits (25 MiB per file, biggest file ~19 MB). Remove unused character-elizabeth.vrm + preview first (ask).
+4. Then the click feature (user OK'd, 2026-12-22): click her → quick emote (smirk/wink) → slow fade out → fades in at another
+   spot. Spots OK'd: sign (now), shelter bench next to
+   the cat, standing by the vending machine. Each needs its own good pose → 2c (train, GitHub, hotspots).
+State now: everything is committed and pushed (see `git log`). Moon = sky object elev 1° (fix 2).

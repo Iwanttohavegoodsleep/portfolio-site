@@ -48,7 +48,7 @@ export const palette = {
 
   // light: cool blue-lavender ambient + moonlight
   ambient: '#4E5478',
-  ambientIntensity: 1.0,
+  ambientIntensity: 1.5,
   moonLight: '#C9D0F0',
   moonLightIntensity: 1.5,
 
@@ -85,6 +85,7 @@ export const palette = {
   windowDark: '#141A2E', // unlit windows
   lampGlow: '#FFD08A', // soft amber
   lampLight: '#FFC266',
+  platformLight: '#FFDDB0', // softer than lampLight, so her white hair stays white
   accent: '#C79A3E', // old gold (safety line, UI accent)
   boardCream: '#EFE3C8', // parchment (station name board)
 

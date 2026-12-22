@@ -26,6 +26,9 @@ export default function Scenery() {
       {/* one real warm light for the platform (was inside Station's canopy);
           kept below the shelter roof line so it doesn't pool on rooftops */}
       <pointLight position={[-1.4, 1.9, -0.3]} color={palette.lampLight} intensity={5} distance={5} decay={2} />
+      {/* the lamp post at the right end of the platform (Station.jsx); a bit in
+          front of the lantern so it doesn't burn out its own arm and the sign */}
+      <pointLight position={[3.1, 2.2, 1.75]} color={palette.platformLight} intensity={7} distance={6} decay={2} />
     </>
   )
 }

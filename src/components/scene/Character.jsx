@@ -35,7 +35,21 @@ import { PointerTracker } from './pointer.js'
 // keep every allowed view at or above her lap height.
 // ---------------------------------------------------------------------------
 
-const VRM_URL = '/models/character.vrm'
+// Choose mobile vs full model once at module load. Phones (coarse pointer or
+// narrow screen) get the simplified character-mobile.vrm; everything else gets
+// the full character.vrm. Only one file is ever downloaded. Dev override:
+// ?girl=mobile or ?girl=full.
+function pickVrmUrl() {
+  if (import.meta.env.DEV) {
+    const q = new URLSearchParams(location.search).get('girl')
+    if (q === 'mobile') return '/models/character-mobile.vrm'
+    if (q === 'full') return '/models/character.vrm'
+  }
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+  const narrow = typeof innerWidth === 'number' && innerWidth < 768
+  return coarse || narrow ? '/models/character-mobile.vrm' : '/models/character.vrm'
+}
+const VRM_URL = pickVrmUrl()
 
 // Spawn spots (phase 2b fix 3): position = group origin, rotation = yaw in
 // radians (null = face the initial camera, computed at mount), clip = Mixamo
@@ -340,12 +354,12 @@ export default function Character() {
     // single-use clothing dropped). Face meshes keep their morph targets.
     const mergeStats = mergeSkinnedMeshes(vrm.scene)
 
-    // Modesty: dark shorts, drawn on the body itself (hips + upper thighs), so
-    // the skirt doesn't have to be stretched to hide skin. min() leaves the
-    // black stockings as they are.
+    // Modesty: dark shorts, drawn on the body itself (waist, hips, upper thighs), so
+    // the skirt doesn't have to be stretched to hide skin. One flat colour, so
+    // nothing painted on the body shows through.
     vrm.scene.traverse((o) => {
       if (!o.isSkinnedMesh || !/Body_00_SKIN/.test(o.material?.name ?? '') || /Outline/.test(o.material.name)) return
-      const covered = o.skeleton.bones.map((b) => /Hips|UpperLeg/i.test(b.name))
+      const covered = o.skeleton.bones.map((b) => /Hips|Spine|UpperLeg/i.test(b.name))
       const { skinIndex, skinWeight, position } = o.geometry.attributes
       const shorts = new Float32Array(position.count)
       for (let v = 0; v < position.count; v++) {
@@ -357,7 +371,7 @@ export default function Character() {
         .replace('void main() {', 'attribute float aShorts;\nvarying float vShorts;\nvoid main() {\n  vShorts = aShorts;')
       m.fragmentShader = m.fragmentShader
         .replace('void main() {', 'varying float vShorts;\nvoid main() {')
-        .replace(/}\s*$/, '  if (vShorts > 0.5) gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.012, 0.008, 0.012));\n}')
+        .replace(/}\s*$/, '  if (vShorts > 0.5) gl_FragColor.rgb = vec3(0.012, 0.008, 0.012);\n}')
       m.needsUpdate = true
     })
 
@@ -381,6 +395,13 @@ export default function Character() {
     // the glow and dimmed the lamps (14->7, 10->5), which let the cap rise
     // from 0.25 to 0.5 — A/B screenshots .eval/stepC-cap-*.png. Idempotent.
     const ALBEDO_CAP = 0.5
+    const HAIR_LEVEL = 0.7
+    const HAIR_TINT = new THREE.Color(0.85, 0.96, 1.18) // cool silver under warm lamps
+    const FACE_LEVEL = 1.7
+    const BODY_SKIN_LEVEL = 1.25 // hands sit in the sign's light and glow if higher
+    // Moon + lamps add up on the shine band painted into her hair until it is
+    // pure white. Above the knee the brightness flattens out towards the max.
+    const hairLimit = { value: new THREE.Vector2(0.3, 0.85) } // knee, max
     const seenMats = new Set()
     vrm.scene.traverse((o) => {
       if (!o.isMesh) return
@@ -390,6 +411,32 @@ export default function Character() {
         if (m.color) {
           const max = Math.max(m.color.r, m.color.g, m.color.b)
           if (max > ALBEDO_CAP) m.color.multiplyScalar(ALBEDO_CAP / max)
+          // Balance skin against her white hair: at the same cap the hair
+          // glows and her face looks grey next to it.
+          if (/_SKIN|FaceMouth|EyeWhite|FaceBrow|FaceEyeline/.test(m.name ?? '') && !/Outline/.test(m.name)) {
+            const level = /Body/.test(m.name) ? BODY_SKIN_LEVEL : FACE_LEVEL
+            m.color.multiplyScalar(level)
+            m.uniforms?.shadeColorFactor?.value.multiplyScalar(level) // her shaded side too
+          }
+          if (/HAIR/.test(m.name ?? '')) {
+            m.color.multiplyScalar(HAIR_LEVEL).multiply(HAIR_TINT)
+            m.uniforms?.shadeColorFactor?.value.multiplyScalar(HAIR_LEVEL)
+            if (m.uniforms && !m.uniforms.hairLimit) {
+              m.uniforms.hairLimit = hairLimit
+              m.fragmentShader = m.fragmentShader
+                .replace('void main() {', 'uniform vec2 hairLimit;\nvoid main() {')
+                .replace(
+                  /}\s*$/,
+                  `  float hairL = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
+  if (hairL > hairLimit.x) {
+    float room = hairLimit.y - hairLimit.x;
+    gl_FragColor.rgb *= (hairLimit.x + room * (1.0 - exp((hairLimit.x - hairL) / room))) / hairL;
+  }
+}`,
+                )
+              m.needsUpdate = true
+            }
+          }
         }
         // The VRoid export gives the hair a strong warm emissive (#dc8b38)
         // that self-illuminates regardless of scene lights — the "yellow
@@ -596,6 +643,9 @@ export default function Character() {
 
     // ---- vrm update: humanoid pose transfer, eye lookAt, expressions, springs ----
     vrm.update(dt)
+    // While she eases into the pose, keep the hair at rest: with slow frames it
+    // got dragged through her shoulder on load and stayed flipped in front.
+    if (st.poseBlend < 0.97) vrm.springBoneManager?.reset()
 
     // ---- additive pose corrections + leg swing (phase 2b fix 3): raw-bone
     // group-space euler deltas premultiplied in parent space, same pattern
@@ -768,4 +818,12 @@ export default function Character() {
       <primitive object={lookTarget} />
     </>
   )
+}
+
+// Dev only: her materials are set up once per page load, so a live code update
+// would keep showing the old colours. Reload the page instead.
+if (import.meta.hot) {
+  import.meta.hot.on('vite:beforeUpdate', ({ updates }) => {
+    if (updates.some((u) => u.path.endsWith('/Character.jsx'))) location.reload()
+  })
 }

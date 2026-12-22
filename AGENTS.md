@@ -90,3 +90,11 @@ When something goes wrong, the orchestrator adds one line: what happened → wha
   pinned with IK every frame, and the surface must be big enough and within reach. Measure the gap in mm.
 - **Judged only from close-ups:** the hands and legs passed close-up checks but looked wrong at the size the user sees.
   → Always check the default view, straight from the front, and both sides, at normal zoom.
+- **Dark spot, wrong fix:** the platform was dim, so the whole scene was brightened; the user lost the night mood and her
+  white hair glared. → Keep the overall light low and add a small visible lamp where it's dark, 1.5 m or more from her.
+  After any light change, check face, hair, hands and platform together in the default view.
+- **Uneven lanterns:** a light was hung where it helped the numbers, so it looked random to the user. → A new light must be
+  an object that belongs in the scene, matches its neighbours and is placed evenly. Agree on it with the user first.
+- **Flipped hair on slow loads:** physics looked fine on this fast computer only. → Also test loading with a slowed CPU.
+- **Old version in an open tab:** her colours are set once per page load, so the user judged the old face while the new lamp
+  had already appeared. → If the user's screenshot doesn't match a fresh browser, check for a stale tab before re-tuning.
