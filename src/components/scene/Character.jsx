@@ -3,13 +3,13 @@ import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm'
-import { loadMixamoAnimation } from '../../lib/loadMixamoAnimation.js'
+import { loadAnimation } from '../../lib/loadAnimation.js'
 import { mergeSkinnedMeshes } from '../../lib/mergeSkinnedMeshes.js'
 import { PointerTracker } from './pointer.js'
 
 // ---------------------------------------------------------------------------
 // The girl: loads public/models/character.vrm (VRM 0.x) with VRMLoaderPlugin,
-// retargets a Mixamo clip with three-vrm's official example loader (src/lib/),
+// plays a Mixamo clip converted by scripts/convert-animation.mjs (src/lib/),
 // and makes her look at the cursor: eyes via vrm.lookAt, plus a clamped,
 // smoothed extra yaw/pitch on the head (60%) and neck (40%) raw bones applied
 // after vrm.update() each frame. Random blinks; calm face, with an occasional smirk.
@@ -52,8 +52,8 @@ function pickVrmUrl() {
 const VRM_URL = pickVrmUrl()
 
 // Spawn spots (phase 2b fix 3): position = group origin, rotation = yaw in
-// radians (null = face the initial camera, computed at mount), clip = Mixamo
-// FBX url. Only this spot is used now; more can be added here later (the
+// radians (null = face the initial camera, computed at mount), clip =
+// converted .anim url. Only this spot is used now; more can be added here later (the
 // full phase 2b adds spot switching + teleport).
 const SPOTS = [
   {
@@ -64,7 +64,7 @@ const SPOTS = [
     // hanging in front of the board face (z=0.785), clear of the posts.
     position: [0.8, 1.75, 0.71],
     rotation: 0, // square to the board, so both hands can rest on its top edge
-    clip: '/animations/sitting-idle.fbx',
+    clip: '/animations/sitting-idle.anim',
   },
 ]
 const SPOT = SPOTS[0]
@@ -232,13 +232,13 @@ function solveArm(ik, group, upper, lower, hand, fingers, side, blend) {
   }
 }
 
-// Suspense resource for the retargeted clip (loadMixamoAnimation is async).
+// Suspense resource for the retargeted clip (loadAnimation is async).
 const clipCache = new Map()
-function useMixamoClip(url, vrm) {
+function useClip(url, vrm) {
   const key = `${url}|${vrm.uuid}`
   if (!clipCache.has(key)) {
     const rec = { status: 'pending', value: null, error: null, promise: null }
-    rec.promise = loadMixamoAnimation(url, vrm).then(
+    rec.promise = loadAnimation(url).then(
       (clip) => {
         rec.status = 'success'
         rec.value = clip
@@ -261,7 +261,7 @@ export default function Character() {
     loader.register((parser) => new VRMLoaderPlugin(parser))
   })
   const vrm = gltf.userData.vrm
-  const clip = useMixamoClip(CLIP_URL, vrm)
+  const clip = useClip(CLIP_URL, vrm)
 
   const group = useRef()
   const camera = useThree((s) => s.camera)
@@ -395,13 +395,13 @@ export default function Character() {
     // the glow and dimmed the lamps (14->7, 10->5), which let the cap rise
     // from 0.25 to 0.5 — A/B screenshots .eval/stepC-cap-*.png. Idempotent.
     const ALBEDO_CAP = 0.5
-    const HAIR_LEVEL = 0.7
-    const HAIR_TINT = new THREE.Color(0.85, 0.96, 1.18) // cool silver under warm lamps
+    const HAIR_LEVEL = 1.08 // lower looked grey and aged her
+    const HAIR_TINT = new THREE.Color(0.82, 0.97, 1.17) // cool white under warm lamps
     const FACE_LEVEL = 1.7
     const BODY_SKIN_LEVEL = 1.25 // hands sit in the sign's light and glow if higher
     // Moon + lamps add up on the shine band painted into her hair until it is
     // pure white. Above the knee the brightness flattens out towards the max.
-    const hairLimit = { value: new THREE.Vector2(0.3, 0.85) } // knee, max
+    const hairLimit = { value: new THREE.Vector2(0.55, 0.78) } // knee, max
     const seenMats = new Set()
     vrm.scene.traverse((o) => {
       if (!o.isMesh) return

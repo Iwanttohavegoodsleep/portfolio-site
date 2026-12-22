@@ -45,8 +45,8 @@ Pinned: `three@0.187.x` (newer breaks the `postprocessing` peer dependency).
   (never the same one twice in a row) every 40–60 s, when a section opens, and on each page load.
   Transition: a quick fade/"blink away" with a few sparkles, then she reappears. Cat-like and mischievous, no walking paths.
 - **Animations are ready-made, never hand-posed. Mixamo only** (no VRoid VRMA pack: its license forbids
-  extractable distribution, which a public website is). FBX clips in `public/animations/`, retargeted to the VRM with
-  three-vrm's Mixamo example loader (`loadMixamoAnimation` + Mixamo-to-VRM rig map):
+  extractable distribution, which a public website is). Convert each FBX with `scripts/convert-animation.mjs` (it uses
+  three-vrm's Mixamo example loader) into `public/animations/*.anim`. Raw FBX files stay in ~/Downloads/animations, never in the repo:
   idle: `happy-idle`, `looking-around`; spots: `sitting-idle` (bench), `sitting-fidget-feet` (edge of name board),
   `sitting-reclined-ground` (riverbank), `leaning-wall` (vending machine), `female-walk` (in place, river path);
   reactions: `waving` (train / greeting), `blow-kiss`, `bashful` (standing click), `sitting-cheer` (seated click).

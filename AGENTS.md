@@ -38,7 +38,7 @@ automatically, without stopping for the user between rounds.
 - Vite + React (JavaScript), npm
 - `three`, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`, `@pixiv/three-vrm` (the girl)
 - `motion` (framer-motion) for UI animation
-- Assets: CC0 models from Quaternius / Poly Haven (no blocky Kenney-style packs), the CC BY "Sleeping Cat" (credit Psu), the VRoid character in `public/models/`, Mixamo animations in `public/animations/` (no VRoid VRMA pack). Record every source in `public/CREDITS.md`.
+- Assets: CC0 models from Quaternius / Poly Haven (no blocky Kenney-style packs), the CC BY "Sleeping Cat" (credit Psu), the VRoid character in `public/models/`, Mixamo animations in `public/animations/` as converted `.anim` files (`scripts/convert-animation.mjs`; never commit the raw `.fbx`) (no VRoid VRMA pack). Record every source in `public/CREDITS.md`.
 - All site text lives in `src/content.json`. Components read from it; no copy hardcoded in components.
 
 ## Site map

@@ -30,9 +30,10 @@
   https://sketchfab.com/3d-models/sleeping-cat-3f7608e2b6b248bf83db09fb21125c2b
 
 ## Character animation
-- `animations/sitting-idle.fbx`: **Mixamo** animation (Adobe Mixamo, free to use in projects,
-  no redistribution of the raw file outside this site). https://www.mixamo.com
-  Used as the sitting base pose on the station name board; the leg swing, body
+- `animations/sitting-idle.anim` (Sitting Idle) and `animations/standing-idle.anim` (Female Idle): **Mixamo**
+  animations (Adobe Mixamo), converted for this site's character by `scripts/convert-animation.mjs`. The original
+  .fbx files are not included. https://www.mixamo.com
+  Sitting Idle is used as the sitting base pose on the station name board; the leg swing, body
   motion and hand placement on top of it are procedural (src/components/scene/Character.jsx).
 - Mixamo → VRM retargeting: `src/lib/loadMixamoAnimation.js` + `src/lib/mixamoVRMRigMap.js`,
   copied from the official three-vrm examples (`packages/three-vrm/examples/humanoidAnimation/`,
