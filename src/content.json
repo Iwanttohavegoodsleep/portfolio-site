@@ -411,9 +411,10 @@
         "focus": 0,
         "line": "A money tracker for all your accounts, bills and debts.",
         "did": [
-          "Built the landing page, the accounts and card designs, and a list of Philippine banks and e-wallets.",
-          "Made salary and bills record themselves on their dates.",
-          "Added a full download of your own data as CSV and JSON."
+          "Planned the features and architecture, including an MCP server that lets people connect their own AI assistant.",
+          "Created the landing page, sign-in page and guided first steps for new users.",
+          "Built the account and card pages, with a searchable list of Philippine banks and e-wallets.",
+          "Implemented an hourly job that records salary and bills by itself, and data export to CSV and JSON."
         ],
         "tech": [
           "TypeScript",
@@ -446,9 +447,9 @@
         "focus": 0.12,
         "line": "Reads GCash, Maya and bank receipts for small stores, and stops one that is used twice.",
         "did": [
-          "The cashier takes a photo, AI reads the amount and reference number, and a person checks it before saving.",
-          "If two phones save the same receipt at once, the database lets only one through.",
-          "Each store sees only its own receipts, and the owner gets the day's total."
+          "Built the scanner: Gemini reads the amount and reference number from a photo, and the cashier checks it before saving.",
+          "Designed the database to stop a receipt that is used twice, even when two phones save it in the same second.",
+          "Implemented access rules in Postgres, so each store sees only its own receipts."
         ],
         "tech": [
           "Next.js",
@@ -477,9 +478,9 @@
         "name": "Manga Shelf",
         "line": "A manga tracker and reader that looks like a PC program from the early 2000s.",
         "did": [
-          "Tracks what you read, finds manga on AniList, and reads chapters in three layouts.",
-          "The whole player is drawn in code, pixel by pixel, in three colours.",
-          "Automated tests run the whole site without needing the internet."
+          "Built the tracker and reader in C# and ASP.NET Core, with manga details from the AniList API.",
+          "Designed a player in early 2000s style and drew it in code, pixel by pixel, in three colours.",
+          "Wrote automated tests that run the whole site without the internet."
         ],
         "tech": [
           "C#",
