@@ -18,11 +18,11 @@ const drawing = (w, h, draw) => {
   t.anisotropy = 8
   return t
 }
-export function cover(x, im, X, Y, W, H) { // fill a frame without stretching the face
+export function cover(x, im, X, Y, W, H, focus = 0.5) { // fill a frame without stretching the face
   const k = Math.max(W / im.width, H / im.height)
   const w = W / k
   const h = H / k
-  x.drawImage(im, (im.width - w) / 2, (im.height - h) / 2, w, h, X, Y, W, H)
+  x.drawImage(im, (im.width - w) * focus, (im.height - h) / 2, w, h, X, Y, W, H)
 }
 const wrap = (x, text, width) => text.split(' ').reduce((lines, word) => {
   const next = `${lines.at(-1)} ${word}`.trim()
@@ -70,7 +70,7 @@ const codeArt = () => drawing(800, 620, (x, w, h) => {
   }
 })
 
-export function buildBedroom({ skills, certificates, days, posters, sleepy }) {
+export function buildBedroom({ skills, certificates, projects, days, posters, sleepy }) {
   const room = new THREE.Group()
   const solids = []
   const inks = []
@@ -100,11 +100,11 @@ export function buildBedroom({ skills, certificates, days, posters, sleepy }) {
   }
 
   // shell
-  add(block(5, 0.05, 4.6), '#1c1728', 0, -0.025, 0.3)
+  add(block(5, 0.05, 6.6), '#1c1728', 0, -0.025, 1.3)
   add(block(5, 3, 0.05), '#262039', 0, 1.5, -1.75)
-  add(block(0.05, 3, 4.6), '#262039', -2.2, 1.5, 0.3)
-  add(block(0.05, 3, 4.6), '#262039', 2.35, 1.5, 0.3)
-  for (let i = 0; i < 14; i++) add(block(5, 0.004, 0.006), '#1b1626', 0, 0.002, -1.6 + i * 0.3, 0, 0, 0, false)
+  add(block(0.05, 3, 6.6), '#262039', -2.2, 1.5, 1.3)
+  add(block(0.05, 3, 6.6), '#262039', 2.35, 1.5, 1.3)
+  for (let i = 0; i < 21; i++) add(block(5, 0.004, 0.006), '#1b1626', 0, 0.002, -1.6 + i * 0.3, 0, 0, 0, false)
 
   // desk and stool
   add(box(2.3, 0.05, 0.72), '#4b4160', 0, 0.62, -1.33)
@@ -265,6 +265,66 @@ export function buildBedroom({ skills, certificates, days, posters, sleepy }) {
     return p
   })
 
+  // the projects corner: an old TV on a low cabinet, and one PC game box per project on the shelf above
+  const TV = { x: -1.86, z: 1.42 }
+  add(box(0.62, 0.36, 1.5, 0.02), '#3a3249', TV.x, 0.18, TV.z)
+  for (const d of [-0.37, 0.37]) add(box(0.02, 0.28, 0.66, 0.008), '#4b4160', TV.x + 0.31, 0.18, TV.z + d)
+  add(box(0.5, 0.72, 0.94, 0.045), '#6a6478', TV.x, 0.72, TV.z)
+  add(box(0.03, 0.6, 0.78, 0.012), '#221c30', TV.x + 0.245, 0.745, TV.z)
+  for (let i = 0; i < 3; i++) add(tube(0.012, 0.012, 0.014, 12), '#c9a8ff', TV.x + 0.254, 0.405, TV.z - 0.36 + i * 0.05, 0, HALF, 0, false)
+  add(box(0.24, 0.06, 0.3, 0.01), '#221c30', TV.x + 0.12, 0.39, TV.z + 0.6) // console, with a memory card in it
+  add(block(0.02, 0.018, 0.05), '#a35bff', TV.x + 0.245, 0.395, TV.z + 0.66, 0, 0, 0, false)
+  add(tube(0.031, 0.031, 0.115, 16), '#7e57d6', TV.x + 0.14, 0.418, TV.z - 0.63)
+  const pad = (x, z, r, c) => {
+    add(box(0.09, 0.025, 0.13, 0.011), c, x, 0.018, z, r)
+    for (const d of [-1, 1]) add(tube(0.011, 0.011, 0.014, 10), '#0d0a14', x + Math.sin(r) * d * 0.035, 0.036, z + Math.cos(r) * d * 0.035, 0, 0, 0, false)
+  }
+  pad(-1.05, 1.2, 0.5, '#575069')
+  pad(-1.2, 1.72, -0.4, '#8f63d8')
+  cable([[-1.05, 0.02, 1.2], [-1.2, 0.012, 1.45], [-1.42, 0.012, 1.7], [-1.55, 0.012, 2], [-1.6, 0.3, 2.05]], '#0d0a14', 0.005)
+  cable([[-1.2, 0.02, 1.72], [-1.32, 0.012, 1.9], [-1.5, 0.012, 1.95], [-1.62, 0.3, 2.03]], '#0d0a14', 0.005)
+  add(box(0.16, 0.026, 1.36, 0.006), '#5a4e74', -2.095, 1.3, TV.z)
+  for (const d of [-0.58, 0.58]) add(block(0.12, 0.06, 0.016), '#3a3249', -2.115, 1.26, TV.z + d)
+
+  const tvArt = document.createElement('canvas')
+  tvArt.width = 1024
+  tvArt.height = 768
+  const tvInk = tvArt.getContext('2d')
+  tvInk.fillStyle = '#1b1040'
+  tvInk.fillRect(0, 0, 1024, 768)
+  const tvMap = new THREE.CanvasTexture(tvArt)
+  tvMap.colorSpace = THREE.SRGBColorSpace
+  tvMap.anisotropy = 8
+  const tv = picture(tvMap, 0.73, 0.548, TV.x + 0.264, 0.745, TV.z, HALF, 0, false)
+  const shots = projects.map(() => null)
+  const face = (p, im) => drawing(420, 588, (x, w, h) => { // front of the box
+    x.fillStyle = p.tone
+    x.fillRect(0, 0, w, h)
+    x.fillStyle = '#0d0a14'
+    x.fillRect(0, 0, w, 54)
+    x.fillStyle = '#e6def4'
+    x.font = `bold 27px ${MONO}`
+    x.fillText('PC CD-ROM', 20, 37)
+    if (im) cover(x, im, 0, 54, w, 330, p.focus ?? 0.5)
+    x.fillStyle = p.ink
+    x.textAlign = 'center'
+    const words = p.name.split(' ')
+    x.font = `${words.length > 1 ? 72 : 78}px ${HEAD_FONT}`
+    words.forEach((t, i) => x.fillText(t, w / 2, (words.length > 1 ? 462 : 505) + i * 74, w - 40))
+  })
+  const games = projects.map((p, i) => {
+    const side = new THREE.MeshLambertMaterial({ color: p.tone })
+    const front = new THREE.MeshLambertMaterial({ map: face(p, null) })
+    const g = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.476, 0.34), [front, side, side, side, side, side])
+    // the TV and the boxes are read from z+ to z-, that is left to right when you face them
+    g.position.set(-2.08, 1.551, TV.z + (1 - i) * 0.43)
+    g.rotation.y = [0.05, -0.03, 0.04][i % 3]
+    g.userData = { project: i, home: g.position.clone(), lift: 0 }
+    room.add(g)
+    return g
+  })
+  const channel = { on: -1, at: -9 }
+
   // the right wall: a year of real commits as blocks of light. The more that day, the further it sticks out
   const WALL = 2.325
   const step = 0.0405
@@ -387,9 +447,9 @@ export function buildBedroom({ skills, certificates, days, posters, sleepy }) {
   })
   const haloMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
     map: haloMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), halos.length)
-  const face = new THREE.Quaternion().setFromAxisAngle(new V(0, 1, 0), -HALF)
+  const wallward = new THREE.Quaternion().setFromAxisAngle(new V(0, 1, 0), -HALF)
   halos.forEach((o, i) => {
-    haloMesh.setMatrixAt(i, m.compose(new V(o.x, o.y, o.z), face, new V(o.size, o.size, 1)))
+    haloMesh.setMatrixAt(i, m.compose(new V(o.x, o.y, o.z), wallward, new V(o.size, o.size, 1)))
     haloMesh.setColorAt(i, o.tone)
   })
   room.add(haloMesh)
@@ -486,7 +546,43 @@ export function buildBedroom({ skills, certificates, days, posters, sleepy }) {
 
   const tint = new THREE.Color()
   return {
-    room, screens, papers, lamps, secret,
+    room, screens, papers, lamps, secret, games, tv,
+    // a project's picture has arrived: print it on the box, and the TV can show it
+    print(i, im) {
+      if (!im) return
+      shots[i] = im
+      const front = games[i].material[0]
+      front.map.dispose()
+      front.map = face(projects[i], im)
+      channel.on = -1
+    },
+    // the TV plays project i; changing the channel gives a moment of noise
+    play(i, t, calm) {
+      const fresh = i !== channel.on
+      if (fresh) Object.assign(channel, { on: i, at: t })
+      const noise = calm ? 0 : Math.max(0, 1 - (t - channel.at) / 0.32)
+      if (!fresh && noise <= 0 && !channel.busy) return
+      channel.busy = noise > 0
+      const x = tvInk
+      x.fillStyle = projects[i].tone
+      x.fillRect(0, 0, 1024, 768)
+      if (shots[i]) cover(x, shots[i], 0, 0, 1024, 656)
+      for (let k = 0; k < noise * 26; k++) {
+        x.fillStyle = ['#f1ecfb', '#8354ea', '#0c0912', '#c9a0ff'][k % 4]
+        x.fillRect(Math.random() * 900 - 100, Math.random() * 768, 200 + Math.random() * 600, 4 + Math.random() * 34)
+      }
+      x.fillStyle = 'rgba(12,9,18,.88)'
+      x.fillRect(0, 656, 1024, 112)
+      x.fillStyle = '#fff'
+      x.font = `58px ${HEAD_FONT}`
+      x.fillText(projects[i].name, 40, 732)
+      x.beginPath()
+      x.moveTo(934, 684)
+      x.lineTo(980, 712)
+      x.lineTo(934, 740)
+      x.fill()
+      tvMap.needsUpdate = true
+    },
     // the screens flicker on one after another at the very start
     power(t) {
       const on = (i) => {

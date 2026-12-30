@@ -89,6 +89,23 @@ export function makeActs(P, copy) {
       ],
     },
 
+    // on the floor by the TV, watching the games play
+    projects: {
+      at: [-1.28, 0.42], yaw: 0.42, mocap: 'sitting-idle', mocapAmount: 0.9,
+      hands: [['left', 'rightLowerLeg'], ['right', 'leftLowerArm']],
+      beats: [
+        { at: 0, pose: mix('crouch', { head: [0.06, -0.52, 0.04], neck: [0.02, -0.24, 0], ...eyes(0.06, -0.14) }), face: { blink: 0.2, sad: 0.28 } },
+        { at: 2.3, pose: mix('crouch', { head: [0.06, -0.5, 0.04], neck: [0.02, -0.22, 0], ...eyes(0.03, 0.32) }), face: { blink: 0.22, sad: 0.28 } },
+        { at: 2.7, pose: mix('crouch', { head: [0.1, 0.42, 0.1], neck: [0.04, 0.2, 0.03], ...eyes(0.13, 0.06) }), face: { blink: 0.2, sad: 0.28 }, look: 0.8, slow: 1.3, say: say.projects },
+        { at: 6.4, pose: mix('crouch', { head: [0.02, -0.5, 0.06], neck: [0, -0.24, 0.02], ...eyes(0.04, -0.12) }), face: { blink: 0.24, sad: 0.3 }, slow: 1.3 },
+      ],
+      idle: [
+        { pose: mix('crouch', { head: [0.08, -0.5, 0.02], neck: [0.02, -0.24, 0], ...eyes(0.08, -0.12) }), face: { blink: 0.2, sad: 0.28 }, hold: 3.8 },
+        { pose: mix('crouch', { head: [0.1, 0.4, 0.12], neck: [0.04, 0.2, 0.03], ...eyes(0.13, 0.06) }), face: { blink: 0.22, sad: 0.28 }, look: 1, hold: 3, slow: 1.3 },
+        { pose: mix('crouch', { spine: [-0.31, 0.03, 0.02], chest: [-0.29, 0.03, 0.03], head: [-0.2, -0.2, 0.08], neck: [-0.12, -0.1, 0.03], ...eyes(-0.05) }), face: { blink: 0.55, sad: 0.4 }, sigh: true, hold: 3 },
+      ],
+    },
+
     certificates: {
       at: [-1.4, -1.0], yaw: Math.PI / 2 - 0.2, mocap: 'standing-idle', mocapAmount: 1.1,
       beats: [

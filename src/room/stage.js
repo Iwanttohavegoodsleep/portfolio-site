@@ -14,6 +14,7 @@ const VIEWS = {
   opening: { wide: [[-0.02, 1.0, 2.35], [0.1, 0.76, -0.4], 37, [0.09, 0]], tall: [[0.36, 0.92, 2.35], [0.5, 0.62, -0.2], 34, [0, -0.13]] },
   about: { wide: [[0.02, 1.35, 1.92], [0.08, 1.23, 0.4], 34], tall: [[0.28, 1.35, 3.75], [0.35, 1.25, 0.5], 32, [0, 0.25]] },
   skills: { wide: [[0, 0, 0], [0, 0, 0], 44, [0.19, 0.03]], tall: [[0, 0, 0], [0, 0, 0], 44, [0, 0.13]] },
+  projects: { wide: [[1.35, 1.2, 1.3], [-2, 0.97, 1.12], 41, [0.17, 0]], tall: [[2.15, 1.25, 1.25], [-2, 0.95, 1.14], 57, [0, 0.13]] },
   certificates: { wide: [[1.55, 1.36, -0.16], [-2.1, 1.28, -0.34], 38, [0.18, 0]], tall: [[1.9, 1.36, -0.36], [-2.1, 1.32, -0.36], 58, [0, 0.12]] },
   github: { wide: [[-0.3, 1.24, 0.62], [2.05, 1.19, -0.6], 46, [0.05, 0]], tall: [[-0.95, 1.25, 0.2], [2.05, 1.3, -0.17], 54, [0, 0.12]] },
   contact: { wide: [[-0.1, 1.35, 1.5], [-0.16, 1.27, 0.4], 34], tall: [[0.02, 1.36, 1.95], [0.05, 1.31, 0.4], 32, [0, 0.13]] },
@@ -21,7 +22,7 @@ const VIEWS = {
 // how far the camera slides from the top to the bottom of a part
 const SLIDE = {
   opening: [0.1, -0.04, -0.3], about: [0.1, 0, -0.12], skills: [0, 0, 0],
-  certificates: [-0.22, 0, -0.1], github: [0.16, 0.02, -0.12], contact: [0.06, 0, -0.22],
+  projects: [-0.2, 0, -0.06], certificates: [-0.22, 0, -0.1], github: [0.16, 0.02, -0.12], contact: [0.06, 0, -0.22],
 }
 
 const GLITCH = {
@@ -80,10 +81,11 @@ export async function createStage(canvas, content, events) {
   tell()
   const faces = photos.slice(0, content.room.photos.length).filter(Boolean)
   const bedroom = buildBedroom({
-    skills: content.skills, certificates: content.certifications, days: content.days,
+    skills: content.skills, certificates: content.certifications, projects: content.room.projects, days: content.days,
     posters: content.room.posters, sleepy: photos[content.room.photos.length],
   })
   scene.add(bedroom.room, girl.root)
+  content.room.projects.forEach((p, i) => image(p.shots[0][0]).then((im) => bedroom.print(i, im))) // not waited for
   scene.add(new THREE.AmbientLight('#d6d0ea', 0.8))
   const key = new THREE.DirectionalLight('#fff6f2', 1.4)
   scene.add(key, key.target)
@@ -155,6 +157,8 @@ export async function createStage(canvas, content, events) {
   }
   const glow = bedroom.lamps[4] // borrowed from the certificates wall, which About never shows
   const glowHome = glow.position.clone()
+  const tvLight = bedroom.lamps[3]
+  const tvLightHome = tvLight.position.clone()
   const holdPhoto = () => {
     photo.matrix.copy(girl.root.matrixWorld).invert().multiply(motion.card)
     photo.updateMatrixWorld(true)
@@ -214,11 +218,15 @@ export async function createStage(canvas, content, events) {
     photo.visible = !!acts[part].photo
     glow.position.copy(glowHome)
     glow.intensity = glow.userData.full
+    // the TV lights the corner; borrowed from the bed, which Projects never shows
+    if (part === 'projects') tvLight.position.set(-1.2, 0.95, 1.42)
+    else tvLight.position.copy(tvLightHome)
     Object.assign(shown, { now: 0, before: 0, at: -9, dirty: true })
     events.part?.(part)
     if (part !== 'opening') bedroom.power(99)
     if (part === 'opening') caught = false
     if (part === 'about') caught = true
+    bedroom.tv.material.color.setScalar(part === 'projects' ? 1 : 0.012) // off, so it doesn't shine behind the certificates
     bedroom.secret.forEach((p) => { p.visible = caught || part === 'contact' })
     if (part !== 'github') bedroom.commits(99, false)
   }
@@ -267,7 +275,7 @@ export async function createStage(canvas, content, events) {
 
   const ray = new THREE.Raycaster()
   const pick = (x, y) => {
-    const list = state.part === 'certificates' ? bedroom.papers : state.part === 'skills' ? bedroom.screens : state.part === 'github' ? [bedroom.commitWall] : []
+    const list = state.part === 'projects' ? bedroom.games : state.part === 'certificates' ? bedroom.papers : state.part === 'skills' ? bedroom.screens : state.part === 'github' ? [bedroom.commitWall] : []
     if (!list.length) return null
     ray.setFromCamera(new THREE.Vector2(x, y), camera)
     return ray.intersectObjects(list, false)[0] ?? null
@@ -293,18 +301,24 @@ export async function createStage(canvas, content, events) {
     if (state.part === 'opening' && partClock < 4) bedroom.power(calm ? 99 : partClock)
     if (state.part === 'github') bedroom.commits(calm ? 99 : partClock, !calm, state.day)
     // things you can click light up one after another, until you touch one
-    const many = state.part === 'skills' ? 5 : bedroom.papers.length
+    const many = state.part === 'skills' ? 5 : state.part === 'projects' ? bedroom.games.length : bedroom.papers.length
     const wink = calm || hovered !== null || partClock < 1.2 || (partClock * 0.9) % 1 > 0.6 ? null : Math.floor(partClock * 0.9) % many
     if (state.part === 'skills') bedroom.screens.forEach((s, i) => {
       const k = i > 4 ? 0.5 : i === state.skill ? 1.25 : state.skill !== null ? 0.2 : hovered === i || i === wink ? 1.3 : 0.88
       s.material.color.lerp(new THREE.Color(k, k, k), Math.min(1, dt * 8))
     })
     else if (state.part !== 'opening') bedroom.screens.forEach((s) => s.material.color.setScalar(state.part === 'github' ? 0.003 : 1)) // dark behind the GitHub text
+    if (state.part === 'projects') bedroom.play(hovered ?? Math.floor(partClock / 3.6) % bedroom.games.length, clock, calm)
+    bedroom.games.forEach((g, i) => {
+      g.userData.lift += ((state.part === 'projects' && (hovered ?? wink) === i ? 1 : 0) - g.userData.lift) * Math.min(1, dt * 10)
+      g.position.x = g.userData.home.x + g.userData.lift * 0.09
+      g.material[0].color.setScalar(state.part === 'projects' ? 1.5 + g.userData.lift * 0.7 : 0.3)
+    })
     bedroom.papers.forEach((p, i) => {
       p.userData.lift += ((state.part === 'certificates' && (hovered ?? wink) === i ? 1 : 0) - p.userData.lift) * Math.min(1, dt * 10)
       p.position.x = p.userData.home.x + p.userData.lift * 0.07
       p.scale.setScalar(1 + p.userData.lift * 0.06)
-      p.material.color.setScalar(1 + p.userData.lift * 0.45)
+      p.material.color.setScalar(state.part === 'projects' ? 0.35 : 1 + p.userData.lift * 0.45)
     })
     frameCamera(dt)
     const u = glitch.uniforms
@@ -362,21 +376,22 @@ export async function createStage(canvas, content, events) {
     point(x, y) { pointer.set(x, y) },
     skill(i) { state.skill = i },
     day(i) { state.day = i },
-    // takes a certificate off the wall (or puts it back) and says where on the page it hangs
-    take(i, away) {
-      const p = bedroom.papers[i]
+    // takes a certificate or a game off the wall (or puts it back) and says where on the page it was
+    take(kind, i, away) {
+      const p = bedroom[kind][i]
+      const [a, b] = kind === 'games' ? [0.17, 0.238] : [0.23, 0.163]
       p.visible = !away
       if (state.part) tick(0.0001)
-      const c = [[-0.23, 0.163], [0.23, 0.163], [-0.23, -0.163], [0.23, -0.163]].map(([x, y]) => p.localToWorld(new V(x, y, 0)).project(camera))
+      const c = [[-a, b], [a, b], [-a, -b], [a, -b]].map(([x, y]) => p.localToWorld(kind === 'games' ? new V(0.03, y, -x) : new V(x, y, 0)).project(camera))
       const xs = c.map((v) => ((v.x + 1) / 2) * size[0])
       const ys = c.map((v) => ((1 - v.y) / 2) * size[1])
-      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, width: Math.max(...xs) - Math.min(...xs), turn: p.rotation.z }
+      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, width: Math.max(...xs) - Math.min(...xs), turn: kind === 'games' ? 0 : p.rotation.z }
     },
     hoverPaper,
     pick(x, y) {
       const hit = pick(x, y)
       if (!hit) return null
-      return state.part === 'github' ? { day: hit.instanceId } : { certificate: hit.object.userData.certificate, skill: hit.object.userData.skill }
+      return state.part === 'github' ? { day: hit.instanceId } : { project: hit.object.userData.project, certificate: hit.object.userData.certificate, skill: hit.object.userData.skill }
     },
     pause(p) { paused = p },
     dispose() {

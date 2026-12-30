@@ -6,7 +6,7 @@ import Plain from './Plain.jsx'
 
 const { about, education, skills, certifications, contact, links, room } = content
 // About comes late on purpose: she has to seem cold first, so being caught with the photo is a surprise
-const PARTS = ['opening', 'skills', 'certificates', 'github', 'about', 'contact']
+const PARTS = ['opening', 'skills', 'projects', 'certificates', 'github', 'about', 'contact']
 const base = import.meta.env.BASE_URL
 const dayText = ([date, n]) => `${room.dayOn} ${new Date(`${date}T00:00:00Z`).toLocaleDateString('en', { month: 'long', day: 'numeric', timeZone: 'UTC' })}`.replace('{s}', n === 1 ? '' : 's')
 const total = days.reduce((n, d) => n + d[1], 0)
@@ -114,14 +114,15 @@ export default function Page() {
     s.point(...at(e))
     if (e.pointerType !== 'mouse') return
     const hit = e.target.closest('a,button,.panel') ? null : s.pick(...at(e))
-    s.hoverPaper(hit?.certificate ?? hit?.skill ?? null)
+    s.hoverPaper(hit?.project ?? hit?.certificate ?? hit?.skill ?? null)
     look(hit?.day)
     setPointing(!!hit && hit.day === undefined)
   }
   const click = (e) => {
     if (e.target.closest('a,button,.panel,dialog')) return
     const hit = stage.current?.pick(...at(e))
-    if (hit?.certificate !== undefined) read(hit.certificate)
+    if (hit?.project !== undefined) read(hit.project, 'projects')
+    else if (hit?.certificate !== undefined) read(hit.certificate)
     else if (hit?.skill !== undefined) toSkill(hit.skill)
     else if (skill !== null) toSkill(skill)
     else if (part === 'github') look(hit?.day)
@@ -132,9 +133,9 @@ export default function Page() {
     setSkill(next)
     setTried((t) => ({ ...t, skills: true }))
   }
-  const read = (i) => {
-    setOpen(i)
-    setTried((t) => ({ ...t, certificates: true }))
+  const read = (i, kind = 'certificates') => {
+    setOpen({ kind, i })
+    setTried((t) => ({ ...t, [kind]: true }))
   }
   const jump = useCallback((p) => {
     const el = sections.current[p]
@@ -163,7 +164,7 @@ export default function Page() {
         <nav aria-label="Parts of this page">
           {PARTS.map((p) => (
             <a key={p} href={`#${p}`} aria-current={part === p ? 'true' : undefined}
-              onClick={(e) => { e.preventDefault(); jump(p) }}><span>{room.nav[p]}</span></a>
+              onClick={(e) => { e.preventDefault(); jump(p) }}><span>{room.short[p] ? <><i className="long">{room.nav[p]}</i><i className="brief" aria-hidden="true">{room.short[p]}</i></> : room.nav[p]}</span></a>
           ))}
         </nav>
         <a className="plain-link" href="?plain">{room.plain}</a>
@@ -186,6 +187,18 @@ export default function Page() {
               </li>
             ))}
           </ol>
+        </>)}
+
+        {section('projects', <>
+          <h2 className="title">{room.nav.projects}</h2>
+          <div className="panel list-panel">
+            <ol>{room.projects.map((p, i) => (
+              <li key={p.name}><button type="button" onClick={() => read(i, 'projects')}
+                onPointerEnter={() => stage.current?.hoverPaper(i)} onPointerLeave={() => stage.current?.hoverPaper(null)}
+                onFocus={() => stage.current?.hoverPaper(i)} onBlur={() => stage.current?.hoverPaper(null)}>
+                <span>{p.name}</span><small>{p.line}</small></button></li>
+            ))}</ol>
+          </div>
         </>)}
 
         {section('certificates', <>
@@ -246,7 +259,8 @@ export default function Page() {
           <button type="button" className="button" onClick={() => { scrollTo(0, 0); stage.current?.replay() }}>{room.on}</button>
         </div>
       )}
-      {open !== null && <Certificate key={open} index={open} stage={stage.current} close={() => setOpen(null)} />}
+      {open?.kind === 'certificates' && <Certificate key={open.i} index={open.i} stage={stage.current} close={() => setOpen(null)} />}
+      {open?.kind === 'projects' && <Project key={open.i} index={open.i} stage={stage.current} close={() => setOpen(null)} />}
     </div>
   )
 }
@@ -268,11 +282,9 @@ function Caption({ text, part }) {
 }
 
 // comes off the wall, turns to face you, and goes back to its place when you close it
-function Certificate({ index, stage, close }) {
-  const item = certifications[index]
+function Sheet({ kind, index, stage, close, label, children }) {
   const ref = useRef(null)
   const from = useRef(null)
-  const src = item.photo ?? item.logo
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   const wall = () => {
     const box = ref.current.getBoundingClientRect()
@@ -281,7 +293,7 @@ function Certificate({ index, stage, close }) {
   }
   useEffect(() => {
     const d = ref.current
-    from.current = stage.take(index, true)
+    from.current = stage.take(kind, index, true)
     stage.pause(true)
     d.showModal()
     if (!calm) {
@@ -292,7 +304,7 @@ function Certificate({ index, stage, close }) {
       ], { duration: 520 })
     }
     return () => {
-      stage.take(index, false)
+      stage.take(kind, index, false)
       stage.pause(false)
     }
   }, [])
@@ -304,18 +316,48 @@ function Certificate({ index, stage, close }) {
     d.close()
   }
   return (
-    <dialog ref={ref} className="paper" onClose={close} onCancel={(e) => { e.preventDefault(); leave() }}
-      onClick={(e) => e.target === ref.current && leave()} aria-label={item.name}>
-      <div>
-        {src ? <img className={item.photo ? '' : 'logo'} src={base + src} alt={`${item.name}, ${item.issuer}`} /> : <Seal />}
-        <h3>{item.name}</h3>
-        <p>{room.issued} {item.issuer}, {item.date}</p>
-        <div className="row">
-          {item.url && <a className="button" href={item.url} target="_blank" rel="noreferrer">{room.open} {item.at}</a>}
-          <button type="button" className="button quiet" onClick={leave}>{room.close}</button>
-        </div>
-      </div>
+    <dialog ref={ref} className={`paper ${kind}`} onClose={close} onCancel={(e) => { e.preventDefault(); leave() }}
+      onClick={(e) => e.target === ref.current && leave()} aria-label={label}>
+      <div>{children(leave)}</div>
     </dialog>
+  )
+}
+
+function Certificate({ index, ...rest }) {
+  const item = certifications[index]
+  const src = item.photo ?? item.logo
+  return (
+    <Sheet kind="papers" index={index} label={item.name} {...rest}>{(leave) => <>
+      {src ? <img className={item.photo ? '' : 'logo'} src={base + src} alt={`${item.name}, ${item.issuer}`} /> : <Seal />}
+      <h3>{item.name}</h3>
+      <p>{room.issued} {item.issuer}, {item.date}</p>
+      <div className="row">
+        {item.url && <a className="button" href={item.url} target="_blank" rel="noreferrer">{room.open} {item.at}</a>}
+        <button type="button" className="button quiet" onClick={leave}>{room.close}</button>
+      </div>
+    </>}</Sheet>
+  )
+}
+
+function Project({ index, ...rest }) {
+  const item = room.projects[index]
+  const [shot, setShot] = useState(0)
+  return (
+    <Sheet kind="games" index={index} label={item.name} {...rest}>{(leave) => <>
+      <img src={base + item.shots[shot][0]} alt={item.shots[shot][1]} />
+      <div className="shots">{item.shots.map(([src, alt], i) => (
+        <button key={src} type="button" aria-label={alt} aria-pressed={i === shot} onClick={() => setShot(i)}><img src={base + src} alt="" /></button>
+      ))}</div>
+      <h3>{item.name}</h3>
+      <p><b>{item.line}</b></p>
+      <ul>{item.did.map((t) => <li key={t}>{t}</li>)}</ul>
+      <p className="made">{item.tech.join(', ')}</p>
+      <div className="row">
+        {item.url && <a className="button" href={item.url} target="_blank" rel="noreferrer">{item.go}</a>}
+        {item.code && <a className={`button${item.url ? ' quiet' : ''}`} href={item.code} target="_blank" rel="noreferrer">{room.code}</a>}
+        <button type="button" className="button quiet" onClick={leave}>{room.close}</button>
+      </div>
+    </>}</Sheet>
   )
 }
 

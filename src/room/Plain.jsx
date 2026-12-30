@@ -23,6 +23,17 @@ export default function Plain({ note }) {
           <li key={h.name}>{h.name}{h.detail ? `, ${h.detail}` : ''} ({h.date})</li>))}</ul>
       </section>
       <section>
+        <h2>{room.nav.projects}</h2>
+        {room.projects.map((p) => (
+          <div key={p.name}>
+            <h3>{p.name}</h3>
+            <p>{p.line} {p.tech.join(', ')}.</p>
+            <ul>{p.did.map((t) => <li key={t}>{t}</li>)}</ul>
+            <p className="plain-go">{p.url && <a href={p.url}>{p.go}</a>} {p.code && <a href={p.code}>{room.code}</a>}</p>
+          </div>
+        ))}
+      </section>
+      <section>
         <h2>{room.nav.skills}</h2>
         <dl>{skills.map((s) => <div key={s.group}><dt>{s.group}</dt><dd>{s.items.join(', ')}</dd></div>)}</dl>
       </section>
