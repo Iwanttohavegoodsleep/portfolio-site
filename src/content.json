@@ -411,7 +411,7 @@
         "focus": 0,
         "line": "A money tracker for all your accounts, bills and debts.",
         "did": [
-          "Planned the features and architecture, including an MCP server that lets people connect their own AI assistant.",
+          "Designed the architecture and implemented an MCP server, so people can connect their own AI assistant.",
           "Created the landing page, sign-in page and guided first steps for new users.",
           "Built the account and card pages, with a searchable list of Philippine banks and e-wallets.",
           "Implemented an hourly job that records salary and bills by itself, and data export to CSV and JSON."
