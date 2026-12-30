@@ -113,3 +113,5 @@ When something goes wrong, the orchestrator adds one line: what happened → wha
   Match the clip to the object, and look at it from the default view before showing it.
 - **Old version in an open tab:** her colours are set once per page load, so the user judged the old face while the new lamp
   had already appeared. → If the user's screenshot doesn't match a fresh browser, check for a stale tab before re-tuning.
+- **Shrunk file bent her face:** rounded bone weights no longer added up to 100%, so her mouth crumpled, and it was only checked from far away. →
+  After re-baking her, compare a close-up of her face with the approved clips (`.eval/eyes/crop.mjs`), not just the full view.

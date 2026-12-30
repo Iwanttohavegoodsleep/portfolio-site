@@ -1,5 +1,27 @@
 # Credits
 
+The site is now the girl's room (`index.html`, `src/room/`). Everything under "The first site" belongs to the
+old 3D station, which is kept in the repo but no longer shown.
+
+## The girl (`girl/`)
+Made for this site from VRoid sample models by **VRoid / pixiv Inc.**, reshaped, recoloured and combined:
+- **AvatarSample_A** (body, outfit, hair): copyright stays with VRoid; may be used, altered and distributed under its
+  conditions of use. https://vroid.pixiv.help/hc/en-us/articles/4402394424089
+- **Darkness Shibu** (face): CC0. https://vroid.pixiv.help/hc/en-us/articles/4402614652569
+- Her movement uses the **Mixamo** clips `sitting-idle`, `standing-idle` and `bashful` (Adobe Mixamo) under animation written for this site.
+- Shown with **@pixiv/three-vrm** (MIT licence, (c) pixiv) and **three.js** (MIT licence).
+
+## The room
+Furniture, posters, screens and the wall of commits are drawn in code for this site (`src/room/bedroom.js`).
+
+## Fonts of the room
+**Archivo**, **Archivo Black** and **JetBrains Mono**, from Google Fonts, SIL Open Font License 1.1.
+
+## Photos
+`me/`: the site owner's own photos. Not free to reuse.
+
+# The first site
+
 ## Fonts
 - **Shippori Mincho** (weights 400/600/800) — UI name, headings, VN text box, and the 3D station
   name board. SIL Open Font License 1.1. https://fonts.google.com/specimen/Shippori+Mincho

@@ -220,7 +220,8 @@
         "PyTorch",
         "scikit-learn",
         "pandas"
-      ]
+      ],
+      "short": "ML & Data"
     },
     {
       "group": "Web & Frameworks",
@@ -229,7 +230,8 @@
         "ASP.NET Core",
         ".NET",
         "Flutter"
-      ]
+      ],
+      "short": "Web"
     },
     {
       "group": "Databases",
@@ -254,13 +256,6 @@
   ],
   "certifications": [
     {
-      "name": "NASA Space Apps Challenge 2026",
-      "issuer": "NASA",
-      "date": "Nov 2026",
-      "art": "space",
-      "photo": "certificates/nasa.jpg"
-    },
-    {
       "name": "PhilNITS Fundamental IT Engineers (FE) Exam Passer",
       "issuer": "PhilNITS, ITPEC",
       "date": "Jul 2026",
@@ -268,6 +263,13 @@
       "logo": "certificates/philnits.png",
       "url": "https://itpec.org/statsandresults/all-passers-information/Philippines/2026S_FE.pdf",
       "at": "ITPEC"
+    },
+    {
+      "name": "NASA Space Apps Challenge 2026",
+      "issuer": "NASA",
+      "date": "Nov 2026",
+      "art": "space",
+      "photo": "certificates/nasa.jpg"
     },
     {
       "name": "Fundamentals of Machine Learning and Artificial Intelligence",
@@ -383,5 +385,77 @@
       "Git",
       "GitHub"
     ]
+  },
+  "room": {
+    "hero": [
+      "Jose",
+      "Bibera"
+    ],
+    "next": "scroll for",
+    "leave": "scroll to leave",
+    "cues": {
+      "skills": "click a screen",
+      "certificates": "click a certificate",
+      "github": "point at a square"
+    },
+    "loading": "waking her up",
+    "photos": [
+      "me/stare.webp",
+      "me/smirk.webp",
+      "me/grin.webp"
+    ],
+    "album": "nobody",
+    "sleepyPhoto": "me/sleepy.webp",
+    "posters": {
+      "cat": "NO SIGNAL",
+      "night": "3:47 AM",
+      "todo": ["to do", "sleep", "go outside", "commit"],
+      "rings": "GO AWAY",
+      "note": [
+        "outside is",
+        "overrated"
+      ],
+      "sticky": [
+        "do not",
+        "wake"
+      ]
+    },
+    "lines": {
+      "opening": "oh. someone's here.",
+      "about": "it's not like i like him or anything.",
+      "skills": "don't touch my setup.",
+      "certificates": "9 certificates. not that i counted.",
+      "github": "proof of life. barely.",
+      "contact": "you're leaving? ...figures."
+    },
+    "nav": {
+      "opening": "Start",
+      "about": "About",
+      "skills": "Skills",
+      "certificates": "Certificates",
+      "github": "GitHub",
+      "contact": "Contact"
+    },
+    "idCard": "ID card",
+    "labels": {
+      "degree": "Course",
+      "school": "School",
+      "location": "From",
+      "graduation": "Graduating",
+      "awards": "Awards"
+    },
+    "skillsHint": "Pick a screen",
+    "githubTotal": "contributions in the last year",
+    "dayOn": "contribution{s} on",
+    "githubLink": "See my GitHub",
+    "contactTitle": "Say something.",
+    "issued": "Issued by",
+    "open": "Check it on",
+    "close": "Close",
+    "off": "She turned it off.",
+    "on": "Turn it back on",
+    "plain": "Plain page",
+    "full": "Back to her room",
+    "noWebgl": "Your browser can't show the 3D room, so here is the plain page."
   }
 }

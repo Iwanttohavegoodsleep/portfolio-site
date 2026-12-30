@@ -1,0 +1,404 @@
+// Puts the room, the girl, the camera and the glitch together. The page only tells it where the scroll is.
+import * as THREE from 'three'
+import { loadGirl } from './girl.js'
+import { Motion, loadMocap } from './motion.js'
+import { makeActs } from './acts.js'
+import { buildBedroom, cover, MONO, HEAD_FONT } from './bedroom.js'
+
+const V = THREE.Vector3
+const base = import.meta.env.BASE_URL
+
+// Where the camera is in each part: [position, look at, lens, slide while scrolling]. `shift` moves the picture on
+// the page (part of the width, part of the height), so there is room for the text.
+const VIEWS = {
+  opening: { wide: [[-0.02, 1.0, 2.35], [0.1, 0.76, -0.4], 37, [0.09, 0]], tall: [[0.36, 0.92, 2.35], [0.5, 0.62, -0.2], 34, [0, -0.13]] },
+  about: { wide: [[0.02, 1.35, 1.92], [0.08, 1.23, 0.4], 34], tall: [[0.28, 1.35, 3.75], [0.35, 1.25, 0.5], 32, [0, 0.25]] },
+  skills: { wide: [[0, 0, 0], [0, 0, 0], 44, [0.19, 0.03]], tall: [[0, 0, 0], [0, 0, 0], 44, [0, 0.13]] },
+  certificates: { wide: [[1.55, 1.36, -0.16], [-2.1, 1.28, -0.34], 38, [0.18, 0]], tall: [[1.9, 1.36, -0.36], [-2.1, 1.32, -0.36], 58, [0, 0.12]] },
+  github: { wide: [[-0.3, 1.24, 0.62], [2.05, 1.19, -0.6], 46, [0.05, 0]], tall: [[-0.75, 1.25, 0.2], [2.05, 1.3, -0.3], 52, [0, 0.12]] },
+  contact: { wide: [[-0.1, 1.35, 1.5], [-0.16, 1.27, 0.4], 34], tall: [[0.02, 1.36, 1.95], [0.05, 1.31, 0.4], 32, [0, 0.13]] },
+}
+// how far the camera slides from the top to the bottom of a part
+const SLIDE = {
+  opening: [0.1, -0.04, -0.3], about: [0.1, 0, -0.12], skills: [0, 0, 0],
+  certificates: [-0.22, 0, -0.1], github: [0.16, 0.02, -0.12], contact: [0.06, 0, -0.22],
+}
+
+const GLITCH = {
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `
+    uniform sampler2D map; uniform float amount, time, off, lines, drift; varying vec2 vUv;
+    float h(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+    void main(){
+      vec2 uv = vUv;
+      float beam = 0.;
+      if (off > 0.) { // old TV switching off: squash to a line, then to a dot
+        float a = smoothstep(0., .55, off), b = smoothstep(.55, .95, off);
+        uv.y = (uv.y - .5) / max(1. - a * .994, .006) + .5;
+        uv.x = (uv.x - .5) / max(1. - b, .004) + .5;
+        beam = a * 1.6;
+        if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1. || off > .985) { gl_FragColor = vec4(.012, .009, .02, 1.); return; }
+      }
+      float tick = floor(time * 22.);
+      float n = 6. + floor(h(tick) * 22.);
+      float row = floor(uv.y * n + h(tick + 3.) * 2.);
+      float hit = step(1. - amount * .75, h(row * 1.7 + tick));
+      uv.x += hit * (h(row + tick * 2.) - .5) * .42 * amount;
+      uv.x += sin(uv.y * 90. + time * 40.) * .0016 * amount + drift * (h(floor(vUv.y * 240.) + tick) - .5) * .004;
+      float s = .024 * amount * (.4 + h(tick + 9.));
+      vec3 c = vec3(texture2D(map, uv + vec2(s, 0.)).r, texture2D(map, uv).g, texture2D(map, uv - vec2(s, 0.)).b);
+      if (amount > .05) {
+        vec2 cell = vec2(floor(vUv.x * 9. + h(row) * 4.), floor(vUv.y * 46.));
+        float bar = step(1. - amount * .055, h(cell.x * 3.1 + cell.y * 7.7 + tick));
+        c = mix(c, h(cell.y + tick) > .5 ? vec3(.36, .1, 1.) : vec3(.88, .82, 1.), bar);
+      }
+      c *= 1. - .14 * step(.66, fract(gl_FragCoord.y / lines));
+      vec2 q = vUv - .5; c *= 1. - dot(q, q) * .55;
+      gl_FragColor = vec4(c + beam * vec3(.75, .62, 1.), 1.);
+      #include <colorspace_fragment>
+    }`,
+}
+
+export async function createStage(canvas, content, events) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const touch = matchMedia('(pointer: coarse)').matches
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+  renderer.setClearColor('#0c0912')
+  const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 20)
+
+  const image = (src) => new THREE.ImageLoader().loadAsync(`${base}${src}`).catch(() => null)
+  const parts = { girl: 0, rest: 0 }
+  const tell = () => events.progress?.(parts.girl * 0.75 + parts.rest * 0.25)
+  const [girl, mocap, ...photos] = await Promise.all([
+    loadGirl(base, (p) => { parts.girl = p; tell() }),
+    loadMocap(base).then((m) => { parts.rest = 0.6; tell(); return m }),
+    ...content.room.photos.map(image), image(content.room.sleepyPhoto),
+    document.fonts.load(`40px ${HEAD_FONT}`), document.fonts.load(`40px ${MONO}`), document.fonts.load(`bold 40px ${MONO}`),
+  ])
+  parts.rest = 1
+  tell()
+  const faces = photos.slice(0, content.room.photos.length).filter(Boolean)
+  const bedroom = buildBedroom({
+    skills: content.skills, certificates: content.certifications, days: content.days,
+    posters: content.room.posters, sleepy: photos[content.room.photos.length],
+  })
+  scene.add(bedroom.room, girl.root)
+  scene.add(new THREE.AmbientLight('#d6d0ea', 0.8))
+  const key = new THREE.DirectionalLight('#fff6f2', 1.4)
+  scene.add(key, key.target)
+
+  // the tablet she holds, with his photos open. Same size as a print, so her grip (GRIP in motion.js) fits it
+  const print = document.createElement('canvas')
+  print.width = 520
+  print.height = 660
+  const ink = print.getContext('2d')
+  const printMap = new THREE.CanvasTexture(print)
+  printMap.colorSpace = THREE.SRGBColorSpace
+  printMap.anisotropy = 8
+  const outline = new THREE.Shape()
+  const [hw, hh, rr] = [0.1015, 0.129, 0.013]
+  outline.moveTo(-hw + rr, -hh)
+  outline.absarc(hw - rr, -hh + rr, rr, -Math.PI / 2, 0)
+  outline.absarc(hw - rr, hh - rr, rr, 0, Math.PI / 2)
+  outline.absarc(-hw + rr, hh - rr, rr, Math.PI / 2, Math.PI)
+  outline.absarc(-hw + rr, -hh + rr, rr, Math.PI, Math.PI * 1.5)
+  const slab = new THREE.ExtrudeGeometry(outline, { depth: 0.006, bevelSize: 0.001, bevelThickness: 0.001, bevelSegments: 1, curveSegments: 6 })
+  slab.translate(0, 0, -0.0055) // the front stays where the front of a print would be
+  const photo = new THREE.Mesh(slab, [new THREE.MeshBasicMaterial({ color: '#0d0a14' }), new THREE.MeshBasicMaterial({ color: '#8672b8' })])
+  const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(0.189, 0.24), new THREE.MeshBasicMaterial({ map: printMap, color: '#e9e0fa' }))
+  glassPane.position.z = 0.0021
+  glassPane.frustumCulled = false
+  photo.add(glassPane)
+  photo.matrixAutoUpdate = false
+  photo.frustumCulled = false
+  girl.root.add(photo)
+  const shown = { now: 0, at: -9, dirty: true }
+  const drawPhoto = (t) => {
+    const g = calm ? 0 : Math.max(0, 1 - Math.abs(t - shown.at - 0.2) / 0.24)
+    if (!shown.dirty && g <= 0) return
+    shown.dirty = g > 0 || t - shown.at < 0.5
+    ink.fillStyle = '#120d1c'
+    ink.fillRect(0, 0, 520, 660)
+    if (!faces.length) return
+    const n = t - shown.at < 0.2 ? shown.before ?? shown.now : shown.now
+    cover(ink, faces[n % faces.length], 0, 0, 520, 660)
+    for (let i = 0; g > 0.05 && i < 9; i++) {
+      const y = Math.random() * 640
+      ink.save()
+      ink.beginPath()
+      ink.rect(0, y, 520, 14 + Math.random() * 60)
+      ink.clip()
+      cover(ink, faces[Math.floor(Math.random() * faces.length)], (Math.random() - 0.5) * 210 * g, 0, 520, 660)
+      if (Math.random() < 0.35) {
+        ink.fillStyle = 'rgba(150,80,255,.45)'
+        ink.fillRect(0, 0, 520, 660)
+      }
+      ink.restore()
+    }
+    // her photo app: the album is called "nobody", every picture has a heart
+    const bar = (y0, y1) => {
+      const f = ink.createLinearGradient(0, y0, 0, y1)
+      f.addColorStop(0, 'rgba(13,8,24,.85)')
+      f.addColorStop(1, 'rgba(13,8,24,0)')
+      ink.fillStyle = f
+      ink.fillRect(0, Math.min(y0, y1), 520, Math.abs(y1 - y0))
+    }
+    bar(0, 130)
+    bar(660, 500)
+    ink.fillStyle = '#fff'
+    ink.font = `42px ${HEAD_FONT}`
+    ink.fillText(content.room.album, 26, 62)
+    ink.fillStyle = '#ff6fb0'
+    ink.beginPath()
+    ink.moveTo(464, 72)
+    ink.bezierCurveTo(412, 40, 436, 8, 464, 32)
+    ink.bezierCurveTo(492, 8, 516, 40, 464, 72)
+    ink.fill()
+    faces.forEach((f, i) => {
+      const on = i === n % faces.length
+      const x = 260 + (i - (faces.length - 1) / 2) * 76 - 32
+      ink.globalAlpha = on ? 1 : 0.55
+      cover(ink, f, x, 570, 64, 72)
+      ink.globalAlpha = 1
+      if (!on) return
+      ink.strokeStyle = '#fff'
+      ink.lineWidth = 5
+      ink.strokeRect(x, 570, 64, 72)
+    })
+    printMap.needsUpdate = true
+  }
+  const glow = bedroom.lamps[4] // borrowed from the certificates wall, which About never shows
+  const glowHome = glow.position.clone()
+  const holdPhoto = () => {
+    photo.matrix.copy(girl.root.matrixWorld).invert().multiply(motion.card)
+    photo.updateMatrixWorld(true)
+    // the screen lights her up a little
+    glow.position.set(0, 0.1, 0.24).applyMatrix4(motion.card)
+    glow.intensity = 0.16
+  }
+
+  const acts = makeActs(girl.poses, content.room)
+  const motion = new Motion(girl, mocap)
+  motion.onBeat = (b) => {
+    if (b.photo !== undefined && b.photo !== shown.now) Object.assign(shown, { before: shown.now, now: b.photo, at: clock, dirty: true })
+    if (b.say) events.say?.(b.say)
+  }
+
+  // picture -> glitch -> screen
+  const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: touch ? 2 : 4 })
+  const glitch = new THREE.ShaderMaterial({
+    ...GLITCH, depthTest: false, depthWrite: false,
+    uniforms: { map: { value: target.texture }, amount: { value: 0 }, time: { value: 0 }, off: { value: 0 }, lines: { value: 3 }, drift: { value: 0 } },
+  })
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), glitch)
+  screen.frustumCulled = false
+  const screenScene = new THREE.Scene().add(screen)
+  const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+
+  // sharpness drops by itself on slow devices
+  const sharp = Math.min(devicePixelRatio || 1, 2)
+  const steps = [sharp, 1.5, 1.2, 1, 0.8, 0.65].filter((s, i) => !i || s < sharp)
+  let step = touch && sharp > 1.5 ? 1 : 0
+  let size = [1, 1]
+  const resize = () => {
+    const w = canvas.clientWidth || innerWidth
+    const h = canvas.clientHeight || innerHeight
+    size = [w, h]
+    renderer.setPixelRatio(steps[step])
+    renderer.setSize(w, h, false)
+    target.setSize(Math.round(w * steps[step]), Math.round(h * steps[step]))
+    glitch.uniforms.lines.value = 3 * steps[step]
+  }
+  new ResizeObserver(resize).observe(canvas)
+  resize()
+
+  const state = { part: null, next: null, cutAt: -9, progress: 0, edge: 0, off: 0, skill: null, day: null }
+  const pointer = new THREE.Vector2()
+  const pointerSlow = new THREE.Vector2()
+  let clock = 0
+  let partClock = 0
+  const cam = { p: new V(), l: new V() }
+
+  let caught = false // has the visitor seen her with the photo yet
+  const enter = (part) => {
+    state.part = part
+    partClock = 0
+    focus.ready = false
+    motion.start(acts[part])
+    photo.visible = !!acts[part].photo
+    glow.position.copy(glowHome)
+    glow.intensity = glow.userData.full
+    Object.assign(shown, { now: 0, before: 0, at: -9, dirty: true })
+    events.part?.(part)
+    if (part !== 'opening') bedroom.power(99)
+    if (part === 'opening') caught = false
+    if (part === 'about') caught = true
+    bedroom.secret.forEach((p) => { p.visible = caught || part === 'contact' })
+    if (part !== 'github') bedroom.commits(99, false)
+  }
+
+  // Skills: all screens at once; the camera moves in on the one that was clicked
+  const focus = { p: new V(), l: new V(), ready: false }
+  const focusSkill = (dt, tall) => {
+    const c = state.skill === null ? new V(...(tall ? [0.04, 1.12, -1.2] : [0.12, 1.1, -1.2])) : bedroom.screens[state.skill].position
+    const [x, y, z] = state.skill === null ? (tall ? [0.12, 0.28, 3.25] : [0.18, 0.24, 2.4]) : tall ? [0, 0.02, 1.85] : [0.12, 0.05, 1.5]
+    const p = new V(c.x * 0.8 + x, c.y + y, c.z + z)
+    const k = calm || !focus.ready ? 1 : 1 - Math.exp(-dt * 4.2)
+    focus.p.lerp(p, k)
+    focus.l.lerp(c, k)
+    focus.ready = true
+  }
+
+  const frameCamera = (dt) => {
+    const [w, h] = size
+    const tall = w / h < 0.85
+    const view = VIEWS[state.part][tall ? 'tall' : 'wide']
+    const [p, l, fov, shift = [0, 0]] = view
+    const s = SLIDE[state.part]
+    const u = state.progress - 0.5
+    pointerSlow.lerp(pointer, 1 - Math.exp(-dt * 3))
+    const sway = calm ? 0 : 1
+    cam.p.set(p[0] + s[0] * u + (pointerSlow.x * 0.045 + Math.sin(clock * 0.31) * 0.008) * sway,
+      p[1] + s[1] * u + (pointerSlow.y * 0.025 + Math.sin(clock * 0.43 + 1) * 0.006) * sway, p[2] + s[2] * u)
+    camera.position.copy(cam.p)
+    camera.fov = tall ? fov : fov * (w / h < 1.45 ? 1.45 / (w / h) : 1)
+    camera.aspect = w / h
+    cam.l.set(...l)
+    if (state.part === 'skills') {
+      focusSkill(dt, tall)
+      camera.position.copy(focus.p).add(cam.p.sub(cam.l.set(...p)))
+      cam.l.copy(focus.l)
+    }
+    camera.lookAt(cam.l)
+    if (shift[0] || shift[1]) camera.setViewOffset(w, h, -shift[0] * w, shift[1] * h, w, h)
+    else camera.clearViewOffset()
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    key.position.copy(camera.position).y += 1
+    girl.rigs.body.bones.head.getWorldPosition(key.target.position)
+    key.target.updateMatrixWorld()
+  }
+
+  const ray = new THREE.Raycaster()
+  const pick = (x, y) => {
+    const list = state.part === 'certificates' ? bedroom.papers : state.part === 'skills' ? bedroom.screens : state.part === 'github' ? [bedroom.commitWall] : []
+    if (!list.length) return null
+    ray.setFromCamera(new THREE.Vector2(x, y), camera)
+    return ray.intersectObjects(list, false)[0] ?? null
+  }
+  let hovered = null
+  const hoverPaper = (i) => { hovered = i }
+
+  const tick = (dt) => {
+    clock += dt
+    partClock += dt
+    const since = clock - state.cutAt
+    if (state.next && since > (calm ? 0 : 0.13)) {
+      enter(state.next)
+      state.next = null
+    }
+    if (!state.part) return
+    const burst = calm ? 0 : Math.max(0, 1 - Math.abs(since - 0.15) / 0.3)
+    motion.update(dt, pointer, calm)
+    if (photo.visible) {
+      holdPhoto()
+      drawPhoto(clock)
+    }
+    if (state.part === 'opening' && partClock < 4) bedroom.power(calm ? 99 : partClock)
+    if (state.part === 'github') bedroom.commits(calm ? 99 : partClock, !calm, state.day)
+    // things you can click light up one after another, until you touch one
+    const many = state.part === 'skills' ? 5 : bedroom.papers.length
+    const wink = calm || hovered !== null || partClock < 1.2 || (partClock * 0.9) % 1 > 0.6 ? null : Math.floor(partClock * 0.9) % many
+    if (state.part === 'skills') bedroom.screens.forEach((s, i) => {
+      const k = i > 4 ? 0.5 : i === state.skill ? 1.25 : state.skill !== null ? 0.2 : hovered === i || i === wink ? 1.3 : 0.88
+      s.material.color.lerp(new THREE.Color(k, k, k), Math.min(1, dt * 8))
+    })
+    else if (state.part !== 'opening') bedroom.screens.forEach((s) => s.material.color.setScalar(state.part === 'github' ? 0.003 : 1)) // dark behind the GitHub text
+    bedroom.papers.forEach((p, i) => {
+      p.userData.lift += ((state.part === 'certificates' && (hovered ?? wink) === i ? 1 : 0) - p.userData.lift) * Math.min(1, dt * 10)
+      p.position.x = p.userData.home.x + p.userData.lift * 0.07
+      p.scale.setScalar(1 + p.userData.lift * 0.06)
+      p.material.color.setScalar(1 + p.userData.lift * 0.45)
+    })
+    frameCamera(dt)
+    const u = glitch.uniforms
+    u.amount.value = Math.min(1, burst ** 0.7 + (calm ? 0 : state.edge * 0.16))
+    u.time.value = clock % 60
+    u.off.value = state.off
+    renderer.setRenderTarget(target)
+    renderer.render(scene, camera)
+    if (import.meta.env.DEV) stats.calls = renderer.info.render.calls, stats.triangles = renderer.info.render.triangles
+    renderer.setRenderTarget(null)
+    renderer.render(screenScene, flat)
+  }
+  const stats = {}
+
+  let last = 0
+  let slow = 0
+  let frames = 0
+  let raf = 0
+  let paused = false
+  let dark = false
+  const loop = (now) => {
+    raf = requestAnimationFrame(loop)
+    const real = (now - last) / 1000
+    last = now
+    if (paused || document.hidden || (state.off >= 0.999 && dark)) return
+    dark = state.off >= 0.999 // draw the switched-off screen once, then rest
+    tick(Math.min(real, 0.05))
+    // watch the real frame time and lower the sharpness when it stays bad
+    if (real < 0.25 && ++frames > 60) {
+      slow = slow * 0.96 + (real > 0.0245 ? 1 : 0) * 0.04
+      if (slow > 0.6 && step < steps.length - 1) {
+        step += 1
+        slow = 0
+        frames = 0
+        resize()
+      }
+    }
+  }
+
+  enter('opening')
+  tick(0.001)
+  await renderer.compileAsync(scene, camera)
+  if (!import.meta.env.DEV || !new URLSearchParams(location.search).has('still')) raf = requestAnimationFrame((t) => { last = t; loop(t) })
+
+  const api = {
+    calm,
+    go(part) {
+      const heading = state.next ?? state.part
+      if (part === heading) return
+      state.next = part
+      if (clock - state.cutAt > 0.3) state.cutAt = clock
+    },
+    replay() { enter('opening') },
+    scroll(progress, edge, off) { Object.assign(state, { progress, edge, off }) },
+    point(x, y) { pointer.set(x, y) },
+    skill(i) { state.skill = i },
+    day(i) { state.day = i },
+    // takes a certificate off the wall (or puts it back) and says where on the page it hangs
+    take(i, away) {
+      const p = bedroom.papers[i]
+      p.visible = !away
+      if (state.part) tick(0.0001)
+      const c = [[-0.23, 0.163], [0.23, 0.163], [-0.23, -0.163], [0.23, -0.163]].map(([x, y]) => p.localToWorld(new V(x, y, 0)).project(camera))
+      const xs = c.map((v) => ((v.x + 1) / 2) * size[0])
+      const ys = c.map((v) => ((1 - v.y) / 2) * size[1])
+      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, width: Math.max(...xs) - Math.min(...xs), turn: p.rotation.z }
+    },
+    hoverPaper,
+    pick(x, y) {
+      const hit = pick(x, y)
+      if (!hit) return null
+      return state.part === 'github' ? { day: hit.instanceId } : { certificate: hit.object.userData.certificate, skill: hit.object.userData.skill }
+    },
+    pause(p) { paused = p },
+    dispose() {
+      cancelAnimationFrame(raf)
+      renderer.dispose()
+    },
+  }
+  if (import.meta.env.DEV) window.__room = { papers: bedroom.papers, secret: bedroom.secret, tick, enter, motion, state, stats, girl, camera, step: () => steps[step] }
+  return api
+}
