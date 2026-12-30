@@ -202,7 +202,7 @@ export default function Page() {
 
         {section('github', <>
           <h2 className="title">{room.nav.github}</h2>
-          <p className="count"><b>{day === null ? total : days[day][1]}</b> {day === null ? room.githubTotal : dayText(days[day])}</p>
+          <p className="count"><b>{day === null ? total.toLocaleString('en') : days[day][1]}</b> {day === null ? room.githubTotal : dayText(days[day])}</p>
           <a className="button" href={contact.links.find((l) => l.label === 'GitHub').href}>{room.githubLink}</a>
         </>)}
 

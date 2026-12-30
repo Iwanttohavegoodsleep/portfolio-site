@@ -15,7 +15,7 @@ const VIEWS = {
   about: { wide: [[0.02, 1.35, 1.92], [0.08, 1.23, 0.4], 34], tall: [[0.28, 1.35, 3.75], [0.35, 1.25, 0.5], 32, [0, 0.25]] },
   skills: { wide: [[0, 0, 0], [0, 0, 0], 44, [0.19, 0.03]], tall: [[0, 0, 0], [0, 0, 0], 44, [0, 0.13]] },
   certificates: { wide: [[1.55, 1.36, -0.16], [-2.1, 1.28, -0.34], 38, [0.18, 0]], tall: [[1.9, 1.36, -0.36], [-2.1, 1.32, -0.36], 58, [0, 0.12]] },
-  github: { wide: [[-0.3, 1.24, 0.62], [2.05, 1.19, -0.6], 46, [0.05, 0]], tall: [[-0.75, 1.25, 0.2], [2.05, 1.3, -0.3], 52, [0, 0.12]] },
+  github: { wide: [[-0.3, 1.24, 0.62], [2.05, 1.19, -0.6], 46, [0.05, 0]], tall: [[-0.95, 1.25, 0.2], [2.05, 1.3, -0.17], 54, [0, 0.12]] },
   contact: { wide: [[-0.1, 1.35, 1.5], [-0.16, 1.27, 0.4], 34], tall: [[0.02, 1.36, 1.95], [0.05, 1.31, 0.4], 32, [0, 0.13]] },
 }
 // how far the camera slides from the top to the bottom of a part
@@ -137,15 +137,11 @@ export async function createStage(canvas, content, events) {
       ink.restore()
     }
     // her photo app: the album is called "nobody", every picture has a heart
-    const bar = (y0, y1) => {
-      const f = ink.createLinearGradient(0, y0, 0, y1)
-      f.addColorStop(0, 'rgba(13,8,24,.85)')
-      f.addColorStop(1, 'rgba(13,8,24,0)')
-      ink.fillStyle = f
-      ink.fillRect(0, Math.min(y0, y1), 520, Math.abs(y1 - y0))
-    }
-    bar(0, 130)
-    bar(660, 500)
+    const top = ink.createLinearGradient(0, 0, 0, 130)
+    top.addColorStop(0, 'rgba(13,8,24,.85)')
+    top.addColorStop(1, 'rgba(13,8,24,0)')
+    ink.fillStyle = top
+    ink.fillRect(0, 0, 520, 130)
     ink.fillStyle = '#fff'
     ink.font = `42px ${HEAD_FONT}`
     ink.fillText(content.room.album, 26, 62)
@@ -155,17 +151,6 @@ export async function createStage(canvas, content, events) {
     ink.bezierCurveTo(412, 40, 436, 8, 464, 32)
     ink.bezierCurveTo(492, 8, 516, 40, 464, 72)
     ink.fill()
-    faces.forEach((f, i) => {
-      const on = i === n % faces.length
-      const x = 260 + (i - (faces.length - 1) / 2) * 76 - 32
-      ink.globalAlpha = on ? 1 : 0.55
-      cover(ink, f, x, 570, 64, 72)
-      ink.globalAlpha = 1
-      if (!on) return
-      ink.strokeStyle = '#fff'
-      ink.lineWidth = 5
-      ink.strokeRect(x, 570, 64, 72)
-    })
     printMap.needsUpdate = true
   }
   const glow = bedroom.lamps[4] // borrowed from the certificates wall, which About never shows
