@@ -72,7 +72,9 @@ export default function Page() {
         edge = Math.max(0, 1 - near / (h * 0.16))
       }
       const end = document.documentElement.scrollHeight - h
-      const down = Math.min(1, Math.max(0, 1 - (end - scrollY) / (h * 0.7)))
+      // never before the last stop: with the address bar hidden the end is closer than it looks
+      const leave = Math.max(end - h * 0.7, sections.current.contact.offsetTop)
+      const down = Math.min(1, Math.max(0, (scrollY - leave) / (end - leave)))
       // how close the next stop is
       cue.current?.style.setProperty('--next', now === 'opening' ? Math.min(1, scrollY / (sections.current.opening.offsetHeight - h / 2)) : progress)
       if (skillAt.current !== null && Math.abs(scrollY - skillAt.current) > h * 0.06) { // scrolling on steps back from a screen
@@ -107,7 +109,8 @@ export default function Page() {
   }, [part])
 
   // the room itself can be clicked too
-  const at = (e) => [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2]
+  // (the canvas is taller than the window while a phone shows its address bar)
+  const at = (e) => [(e.clientX / canvas.current.clientWidth) * 2 - 1, 1 - (e.clientY / canvas.current.clientHeight) * 2]
   const move = (e) => {
     const s = stage.current
     if (!s) return
@@ -140,7 +143,7 @@ export default function Page() {
   const jump = useCallback((p) => {
     const el = sections.current[p]
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-    scrollTo({ top: p === PARTS[0] ? 0 : el.offsetTop + (el.offsetHeight - innerHeight) / 2, behavior: calm ? 'auto' : 'smooth' })
+    scrollTo({ top: p === PARTS[0] ? 0 : el.offsetTop + Math.max(0, el.offsetHeight - innerHeight) / 2, behavior: calm ? 'auto' : 'smooth' })
   }, [])
 
   if (failed) return <Plain note={room.noWebgl} />
@@ -152,7 +155,7 @@ export default function Page() {
   )
 
   return (
-    <div className={`site${ready ? ' ready' : ''}${pointing ? ' pointing' : ''}${off ? ' off' : ''}`} onPointerMove={move} onClick={click}>
+    <div className={`site${ready ? ' ready' : ''}${pointing ? ' pointing' : ''}${off ? ' off' : ''}${skill !== null ? ' close-up' : ''}`} onPointerMove={move} onClick={click}>
       <canvas ref={canvas} className="stage" aria-hidden="true" />
       {!ready && (
         <div className="boot" role="status">

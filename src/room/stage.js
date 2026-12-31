@@ -15,7 +15,7 @@ const VIEWS = {
   about: { wide: [[0.02, 1.35, 1.92], [0.08, 1.23, 0.4], 34], tall: [[0.28, 1.35, 3.75], [0.35, 1.25, 0.5], 32, [0, 0.25]] },
   skills: { wide: [[0, 0, 0], [0, 0, 0], 44, [0.19, 0.03]], tall: [[0, 0, 0], [0, 0, 0], 44, [0, 0.13]] },
   projects: { wide: [[1.35, 1.2, 1.3], [-2, 0.97, 1.12], 41, [0.17, 0]], tall: [[2.15, 1.25, 1.25], [-2, 0.95, 1.14], 57, [0, 0.13]] },
-  certificates: { wide: [[1.55, 1.36, -0.16], [-2.1, 1.28, -0.34], 38, [0.18, 0]], tall: [[1.9, 1.36, -0.36], [-2.1, 1.32, -0.36], 58, [0, 0.12]] },
+  certificates: { wide: [[1.55, 1.36, -0.16], [-2.1, 1.28, -0.34], 38, [0.18, 0]], tall: [[1.9, 1.36, -0.36], [-2.1, 1.32, -0.36], 58, [0, 0.16]] },
   github: { wide: [[-0.3, 1.24, 0.62], [2.05, 1.19, -0.6], 46, [0.05, 0]], tall: [[-0.95, 1.25, 0.2], [2.05, 1.3, -0.17], 54, [0, 0.12]] },
   contact: { wide: [[-0.1, 1.35, 1.5], [-0.16, 1.27, 0.4], 34], tall: [[0.02, 1.36, 1.95], [0.05, 1.31, 0.4], 32, [0, 0.13]] },
 }
@@ -190,10 +190,12 @@ export async function createStage(canvas, content, events) {
   const steps = [sharp, 1.5, 1.2, 1, 0.8, 0.65].filter((s, i) => !i || s < sharp)
   let step = touch && sharp > 1.5 ? 1 : 0
   let size = [1, 1]
+  let seen = 1 // the height that is always visible: phones hide part of the canvas behind the address bar
   const resize = () => {
     const w = canvas.clientWidth || innerWidth
     const h = canvas.clientHeight || innerHeight
     size = [w, h]
+    seen = Math.min(h, document.querySelector('.view')?.clientHeight || h)
     renderer.setPixelRatio(steps[step])
     renderer.setSize(w, h, false)
     target.setSize(Math.round(w * steps[step]), Math.round(h * steps[step]))
@@ -244,7 +246,8 @@ export async function createStage(canvas, content, events) {
   }
 
   const frameCamera = (dt) => {
-    const [w, h] = size
+    const [w, full] = size
+    const h = seen // framed for the visible part; the rest is extra picture below it
     const tall = w / h < 0.85
     const view = VIEWS[state.part][tall ? 'tall' : 'wide']
     const [p, l, fov, shift = [0, 0]] = view
@@ -264,7 +267,7 @@ export async function createStage(canvas, content, events) {
       cam.l.copy(focus.l)
     }
     camera.lookAt(cam.l)
-    if (shift[0] || shift[1]) camera.setViewOffset(w, h, -shift[0] * w, shift[1] * h, w, h)
+    if (shift[0] || shift[1] || full !== h) camera.setViewOffset(w, h, -shift[0] * w, shift[1] * h, w, full)
     else camera.clearViewOffset()
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()

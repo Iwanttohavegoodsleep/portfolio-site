@@ -26,6 +26,16 @@ main { position: relative; }
 .after { height: 70svh; }
 .off .top, .ready.off .on > .view { opacity: 0; visibility: hidden; }
 
+/* touch: one swipe is one stop. `always` keeps a hard fling from skipping stops */
+@media (pointer: coarse) {
+  html { scroll-snap-type: y mandatory; -webkit-tap-highlight-color: transparent; }
+  .part { height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; }
+  .after { scroll-snap-align: end; scroll-snap-stop: always; }
+  a, button { touch-action: manipulation; }
+  .cue button::before { display: none; } /* the page moves with the finger, no need for a meter */
+}
+html:has(dialog[open]) { overflow: hidden; }
+
 /* top bar */
 .top { position: fixed; z-index: 5; inset: 0 0 auto; padding: max(18px, env(safe-area-inset-top)) var(--edge) 0; display: flex; justify-content: space-between; align-items: center; opacity: 0; font: 500 14px/1 var(--mono); }
 .ready .top { opacity: 1; transition: opacity .3s .8s; }
@@ -152,13 +162,16 @@ main { position: relative; }
   .top::before { display: none; }
   .top a { pointer-events: auto; }
   .view { z-index: 6; }
-  .top nav { gap: 0; margin: 0; }
-  .top a { font-size: 12px; padding: 12px 6px; }
+  .top nav { gap: 0; margin: 0; flex: 1; justify-content: space-between; }
+  .top a { font-size: 12px; padding: 16px 0; }
+  .top a span { display: block; padding: 7px 6px; margin-block: -7px; }
+  .top a[aria-current] { background: none; }
+  .top a[aria-current] span { background: var(--glow); }
   .top .long { display: none; }
   .top .brief { display: inline; }
   .top nav a[href="#opening"], .plain-link { display: none; }
   .name { font-size: 23.4vw; margin: 0 0 0 -.04em; }
-  .opening .view { justify-content: flex-start; }
+  .opening .view { justify-content: flex-start; background: linear-gradient(rgb(12 9 18 / .88) 62vw, rgb(12 9 18 / 0) 88vw); } /* the screens behind have text too */
   .intro { margin: 14px 0 0; }
   .card { margin: 0; width: 100%; }
   .card h2 { font-size: 27px; margin: 4px 0 10px; }
@@ -166,29 +179,83 @@ main { position: relative; }
   .title { font-size: 13.5vw; }
   .skills .view, .projects .view, .certificates .view, .github .view { justify-content: flex-start; }
   /* the screens are small here, so everything on them is also written out */
-  .groups { margin-top: auto; padding: 4px 12px; width: 100%; background: rgb(12 9 18 / .88); border: 2px solid var(--glow); }
-  .groups > li { border: 0; padding: 7px 0; }
+  .groups { margin-top: auto; padding: 3px 12px; width: 100%; background: rgb(12 9 18 / .88); border: 2px solid var(--glow); }
+  .groups > li { position: relative; border: 0; padding: 7px 0; font-size: 14px; line-height: 1.45; }
   .groups > li + li { border-top: 1px solid #ffffff1f; }
-  .groups button { font-size: 16px; letter-spacing: -.01em; padding: 4px 0; color: var(--text); }
+  .groups button { font-size: 14.5px; letter-spacing: -.01em; padding: 0; margin-right: 10px; color: var(--text); }
+  .groups button::after { content: ""; position: absolute; inset: 0; } /* the whole row can be tapped */
   .groups .now button { color: #c9a0ff; }
-  .groups ul { position: static; width: auto; height: auto; clip-path: none; display: flex; flex-wrap: wrap; gap: 0 12px; padding: 0; list-style: none; font-size: 15px; line-height: 1.4; color: #d6cbea; }
+  .groups ul { position: static; width: auto; height: auto; clip-path: none; display: inline; padding: 0; list-style: none; color: #d6cbea; }
+  .groups ul li { display: inline-block; margin-right: 10px; }
+  .close-up .says { display: none; } /* it would cover the screen you opened */
   .list-panel { margin-top: auto; padding: 10px 6px; }
-  .list-panel ol { max-height: 33svh; overflow: auto; }
   .list-panel button { padding: 9px 8px; }
+  /* all nine fit, so the box never catches a swipe */
+  .certificates .list-panel { padding: 5px 4px; width: 100%; }
+  .certificates .list-panel button { padding: 6px 8px; }
+  .certificates .list-panel span { font-size: 14px; }
   .github .count { margin-top: auto; }
   .says { left: 16px; right: 16px; bottom: calc(max(var(--above, 0px), 62px) + 10px); width: fit-content; font-size: 15px; }
   .cue { z-index: 7; left: 16px; right: 16px; bottom: 12px; font-size: 13px; }
   .cue .try { padding: 13px 10px; }
   .cue button { padding: 11px 10px; margin-left: auto; }
 }
+/* the buttons of an opened paper stay in reach while its text scrolls */
+@media (max-width: 600px), (max-height: 480px) {
+  .paper { overscroll-behavior: contain; }
+  .paper > div { padding-bottom: 0; }
+  .paper .row { position: sticky; bottom: 0; margin-inline: -4px; padding: 10px 4px 12px; background: var(--paper); gap: 6px; }
+  .paper .row .button { margin-top: 0; padding: 16px 9px; font-size: clamp(12px, 3.4vw, 14px); letter-spacing: -.04em; white-space: nowrap; }
+  .paper.games img { max-height: 24vh; }
+}
 /* short screens: smaller boxes, so the scene still shows */
 @media (max-aspect-ratio: 85/100) and (max-height: 740px) {
-  .card, .groups { max-height: 41svh; overflow: auto; }
-  .card { max-height: 35svh; padding: 10px 14px; }
-  .card h2 { font-size: 22px; }
+  .view { padding-bottom: 62px; }
+  .card { padding: 8px 14px; }
+  .card h2 { font-size: 20px; margin: 2px 0 6px; }
+  .card dl > div { padding: 3px 0; font-size: 14px; line-height: 1.35; }
+  .contacts a { padding-block: 10px; }
+  .title { font-size: 11.5vw; }
+  .certificates .list-panel button { padding-block: 4px; }
+  .certificates .list-panel li + li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .projects .list-panel button { padding-block: 6px; }
+  .projects .list-panel span { font-size: 16px; }
+  .projects .list-panel small { font-size: 13.5px; line-height: 1.3; margin-top: 0; }
+  .count { font-size: 17px; }
+  .says { font-size: 13px; padding: 7px 12px; min-height: 0; }
   .card .tag { display: none; }
-  .list-panel ol { max-height: 30svh; }
-  .projects .list-panel small { display: none; }
+}
+/* tablets held upright: a smaller name, so she stays in the light */
+@media (max-aspect-ratio: 85/100) and (min-width: 600px) {
+  .name { font-size: 17vw; }
+  .opening .view { background: linear-gradient(rgb(12 9 18 / .88) 44vw, rgb(12 9 18 / 0) 57vw); }
+}
+/* a phone held sideways */
+@media (min-aspect-ratio: 85/100) and (max-height: 480px) {
+  .view { padding-block: 54px 12px; }
+  .top { padding-top: 6px; }
+  .top a { font-size: 13px; }
+  .name { font-size: 25svh; margin-top: 6px; }
+  .intro { font-size: 16px; margin: 12px 0 0; }
+  .title { font-size: 10.5svh; }
+  .groups { margin-top: 10px; padding-block: 4px; }
+  .groups button { font-size: 18px; padding: 8px 0; }
+  .list-panel, .projects .list-panel { margin-top: 10px; padding: 5px 4px; width: 46vw; }
+  .list-panel button { padding: 3px 8px; }
+  .list-panel span { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .projects .list-panel button { padding-block: 5px; }
+  .projects .list-panel span { font-size: 16px; }
+  .projects .list-panel small { font-size: 13px; line-height: 1.3; }
+  .card { width: 48vw; padding: 8px 14px; }
+  .card .tag { display: none; }
+  .card h2 { font-size: 20px; margin: 0 0 6px; }
+  .card dl > div { padding: 3px 0; font-size: 13.5px; line-height: 1.35; }
+  .count { font-size: 17px; }
+  .contacts a { padding-block: 10px; }
+  .says { left: auto; right: var(--edge); bottom: 66px; font-size: 13px; padding: 7px 12px; min-height: 0; }
+  .says.about { left: var(--edge); right: auto; top: 50px; bottom: auto; } /* not over his photo */
+  .about .card { margin: auto 0 0; }
+  .cue { bottom: 12px; font-size: 13px; }
 }
 @media (max-width: 375px) {
   .cue { font-size: 12px; }
