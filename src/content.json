@@ -395,11 +395,11 @@
     "leave": "scroll to leave",
     "cues": {
       "skills": "click a screen",
-      "projects": "click a game",
+      "projects": "click the tv",
       "certificates": "click a certificate",
       "github": "point at a square"
     },
-    "loading": "waking her up",
+    "loading": "loading",
     "photos": [
       "me/stare.webp",
       "me/smirk.webp",
@@ -505,15 +505,24 @@
     ],
     "album": "nobody",
     "sleepyPhoto": "me/sleepy.webp",
+    "terminal": [
+      "> connect",
+      "  no one is online.",
+      "> connect",
+      "  no one is online.",
+      "> whoami",
+      "  still here.",
+      "> connect",
+      "  1 visitor."
+    ],
+    "facts": [
+      ["files", "9"],
+      ["name", "jose romualdo bibera"],
+      ["newest", "nov 2026"],
+      ["oldest", "jun 2025"]
+    ],
     "posters": {
-      "cat": "NO SIGNAL",
       "night": "3:47 AM",
-      "todo": ["to do", "sleep", "go outside", "commit"],
-      "rings": "GO AWAY",
-      "note": [
-        "outside is",
-        "overrated"
-      ],
       "sticky": [
         "do not",
         "wake"
@@ -521,12 +530,12 @@
     },
     "lines": {
       "opening": "oh. someone's here.",
-      "about": "it's not like i like him or anything.",
+      "about": "it's not like i like him\nor anything.",
       "skills": "don't touch my setup.",
-      "projects": "i tested all three. don't ask how long.",
-      "certificates": "9 certificates. not that i counted.",
+      "certificates": "9 certificates.\nnot that i counted.",
       "github": "proof of life. barely.",
-      "contact": "you're leaving? ...figures."
+      "contact": "you read all that?\n...weird.",
+      "leave": "you're leaving?\n...figures."
     },
     "nav": {
       "opening": "Start",
@@ -555,7 +564,12 @@
     "code": "See the code",
     "short": { "certificates": "Certs" },
     "close": "Close",
-    "off": "She turned it off.",
+    "pictures": "See pictures",
+    "before": "Previous picture",
+    "after": "Next picture",
+    "stepBack": "Step back",
+    "did": "More",
+    "back": "Back",
     "on": "Turn it back on",
     "plain": "Plain page",
     "full": "Back to her room",

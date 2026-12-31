@@ -18,21 +18,20 @@ a { color: inherit; }
 main { position: relative; }
 /* every part is one stop: its view is fixed, so everything is in place the moment you arrive.
    No scroll-snap: it kept pulling the page back to the start */
-.part { position: relative; height: 140svh; }
+.part { position: relative; height: 100svh; }
 .view { position: fixed; inset: 0 0 auto; height: 100svh; padding: 84px var(--edge) 96px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; opacity: 0; visibility: hidden; transition: opacity .12s steps(3), visibility 0s .12s; }
 .ready .on > .view { opacity: 1; visibility: visible; transition: opacity .2s steps(4) .16s, visibility 0s .16s; }
 .view { pointer-events: none; } /* it covers the whole screen; only what is on it takes clicks */
 .view > * { pointer-events: auto; }
-.after { height: 70svh; }
+.part[aria-hidden] { pointer-events: none; } /* the empty stops for the other projects lie over the text; without this its links can't be clicked */
+.leaving .top, .leaving .on > .view { opacity: 0; visibility: hidden; transition: opacity .3s; }
 .off .top, .ready.off .on > .view { opacity: 0; visibility: hidden; }
 
-/* touch: one swipe is one stop. `always` keeps a hard fling from skipping stops */
+/* touch: one swipe is one stop (the mouse: see `wheel` in Page.jsx). `always` keeps a hard fling from skipping stops */
 @media (pointer: coarse) {
   html { scroll-snap-type: y mandatory; -webkit-tap-highlight-color: transparent; }
-  .part { height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; }
-  .after { scroll-snap-align: end; scroll-snap-stop: always; }
+  .part { scroll-snap-align: start; scroll-snap-stop: always; }
   a, button { touch-action: manipulation; }
-  .cue button::before { display: none; } /* the page moves with the finger, no need for a meter */
 }
 html:has(dialog[open]) { overflow: hidden; }
 
@@ -103,17 +102,34 @@ html:has(dialog[open]) { overflow: hidden; }
 .contacts b { font-size: 20px; }
 .contacts span { font-size: 14px; opacity: .85; overflow-wrap: anywhere; text-align: right; }
 
-/* what she says */
-.says { position: fixed; z-index: 4; left: var(--edge); bottom: max(30px, env(safe-area-inset-bottom)); font: 500 clamp(15px, 1.3vw, 20px)/1.35 var(--mono); background: rgb(12 9 18 / .92); border-left: 5px solid var(--glow); padding: 11px 16px; min-height: 2.5em; }
-.says::before { content: "> "; color: var(--glow); }
-.says span::after, .caret { content: ""; display: inline-block; width: .55em; height: 1em; margin-left: 3px; background: currentColor; vertical-align: -.12em; animation: blink 1s steps(2) infinite; }
+/* small text is lowercase, like an old computer */
+.top a, .cue, .cue button, .button { text-transform: lowercase; }
+@media (min-aspect-ratio: 85/100) {
+  .groups { counter-reset: n; padding: 0; background: none; width: min(330px, 40vw); }
+  .groups > li, .groups > li.now { counter-increment: n; border: 0; padding: 0; }
+  .groups button { display: flex; gap: 20px; width: 100%; text-align: left; padding: 11px 14px; font: 500 clamp(17px, 1.35vw, 23px)/1.2 var(--mono); letter-spacing: 0; text-transform: lowercase; color: #d8ccf2; background: rgb(12 9 18 / .6); }
+  .groups button::before { content: "0" counter(n); color: #8f7bc0; }
+  .groups button:hover, .groups .now button { background: #7a45e0; color: #fff; }
+  .groups button:hover::before, .groups .now button::before { color: #fff; }
+  /* the screen in the room shows them; this list is for keyboards and screen readers */
+  .certificates .list-panel { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); }
+}
+/* what she says: a small box next to her head, with a tail pointing at her */
+.says { position: fixed; z-index: 4; left: -99vw; top: 0; width: max-content; max-width: min(400px, calc(100vw - 24px)); font: 500 clamp(17px, 1.35vw, 22px)/1.35 var(--mono); color: var(--ink); background: var(--text); padding: 12px 16px; animation: speak .22s steps(4) both; pointer-events: none; }
+@keyframes speak { from { opacity: 0; scale: .8; } }
+.says::before { content: ""; position: absolute; border: 9px solid transparent; }
+.says.up::before { top: 100%; left: calc(var(--tail) - 9px); border-top-color: var(--text); }
+.says.right::before { right: 100%; bottom: 14px; border-right-color: var(--text); }
+.says.left::before { left: 100%; bottom: 14px; border-left-color: var(--text); }
+.says { white-space: pre-line; }
+.close-up .says { display: none; } /* it would cover the screen you opened */
+.says i { visibility: hidden; font-style: normal; }
+.caret { content: ""; display: inline-block; width: .55em; height: 1em; margin-left: 3px; background: currentColor; vertical-align: -.12em; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 
 .cue { position: fixed; z-index: 4; right: var(--edge); bottom: max(30px, env(safe-area-inset-bottom)); display: flex; align-items: stretch; gap: 8px; font: 500 15px/1 var(--mono); white-space: nowrap; }
 .cue .try { background: var(--text); color: var(--ink); padding: 15px 14px; animation: pop .2s .9s steps(3) both; }
 .cue button { position: relative; overflow: hidden; font: inherit; color: var(--text); background: rgb(12 9 18 / .92); border: 2px solid var(--glow); padding: 13px 14px; cursor: pointer; display: flex; gap: 10px; }
-.cue button::before { content: ""; position: absolute; inset: 0; background: #5b3aa6; transform: scaleX(var(--next, 0)); transform-origin: left; }
-.cue button > * { position: relative; }
 .cue button:hover { background: #43306f; }
 .cue i { width: 9px; height: 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-top: 1px; animation: nudge 1.4s ease-in-out infinite; }
 @keyframes nudge { 50% { translate: 0 4px; } }
@@ -121,7 +137,9 @@ html:has(dialog[open]) { overflow: hidden; }
 .boot { position: fixed; z-index: 9; inset: 0; background: var(--ink); display: grid; place-content: center; gap: 16px; font: 500 17px/1 var(--mono); }
 .bar { width: min(320px, 70vw); height: 6px; background: #2a2140; }
 .bar i { display: block; height: 100%; background: var(--glow); transform-origin: left; transition: transform .2s; }
-.offscreen { position: fixed; z-index: 6; inset: 0; display: grid; place-content: center; justify-items: center; font: 500 18px/1.4 var(--mono); animation: pop .3s .25s steps(3) both; }
+.offscreen { position: fixed; z-index: 6; inset: 0; padding: 24px var(--edge); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: clamp(18px, 3.4vh, 32px); animation: pop .3s .5s steps(3) both; }
+.offscreen h2 { font: 400 clamp(46px, 9vw, 150px)/.88 var(--head); letter-spacing: -.05em; max-width: 8em; text-wrap: balance; }
+.offscreen .button { margin: 0; }
 
 .paper { margin: auto; border: 0; padding: 0; background: var(--paper); color: #1b1628; width: min(680px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow: auto; }
 .paper::backdrop { background: rgb(8 5 14 / .8); animation: dim .4s both; }
@@ -131,25 +149,46 @@ html:has(dialog[open]) { overflow: hidden; }
 .paper img { width: 100%; max-height: 56vh; object-fit: contain; display: block; background: #fff; }
 .paper h3 { font: 400 clamp(21px, 3vw, 28px)/1.08 var(--head); letter-spacing: -.03em; margin: 16px 0 6px; }
 .paper .row { display: flex; flex-wrap: wrap; gap: 10px; }
-.paper.games .row { margin-top: 14px; gap: 8px; }
-.paper.games .button { margin-top: 0; }
 .paper .button { background: #5b3aa6; color: #fff; }
 .paper .button.quiet { background: #1b1628; }
 .paper ul { padding-left: 1.15em; margin: 10px 0; }
 .paper li + li { margin-top: 5px; }
 .paper .made { font: 500 14px/1.45 var(--mono); color: #4a3b78; margin-bottom: 0; }
-.paper.games { width: min(760px, calc(100vw - 28px)); }
-.paper.games img { max-height: 28vh; background: #0d0a14; }
-.shots { display: flex; gap: 8px; margin-top: 8px; }
-.shots button { width: 74px; height: 48px; padding: 0; border: 3px solid transparent; background: none; cursor: pointer; opacity: .6; }
-.shots button[aria-pressed="true"] { border-color: #5b3aa6; opacity: 1; }
-.paper.games .shots img { width: 100%; height: 100%; object-fit: cover; }
+/* projects: a thin black window beside the TV. The names switch what is on; nothing opens */
+.set { position: relative; margin-top: clamp(14px, 2.6vh, 30px); width: min(640px, 36vw); padding: 0; border: 1px solid #7d6aa8; background: #050309f0; }
+.set::before, .set::after { content: ""; position: absolute; inset: 0; border: solid #7d6aa8; border-width: 0 1px 1px 0; pointer-events: none; }
+.set::before { transform: translate(9px, 9px); opacity: .4; }
+.set::after { transform: translate(18px, 18px); opacity: .16; }
+.dial { display: grid; grid-template-columns: repeat(3, auto); border-bottom: 1px solid #4a3d68; }
+.dial button { display: flex; align-items: center; gap: 10px; background: none; border: 0; color: #b3a7cd; padding: 15px 8px 15px 18px; cursor: pointer; font: 500 clamp(14.5px, 1.05vw, 18px)/1.2 var(--mono); text-transform: lowercase; white-space: nowrap; }
+.dial button + button { border-left: 1px solid #4a3d68; }
+.dial i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #5a4a80; }
+.dial button:hover, .dial button:focus-visible { background: #1b1230; color: #fff; }
+.dial button[aria-pressed="true"] { color: #fff; background: #20143a; }
+.dial [aria-pressed="true"] i { background: #ff3b52; box-shadow: 0 0 13px #ff3b52; animation: blink 1.8s steps(2) infinite; }
+.files { display: grid; }
+.files article { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+.files article:not(.now) { visibility: hidden; } /* never 'visible' on .now: it would stay clickable, unseen, over the other parts */
+.files .now { animation: tune .4s steps(1); }
+@keyframes tune { 0% { opacity: .15; transform: translateX(-10px); } 30% { opacity: .9; transform: translateX(7px); clip-path: inset(20% 0 35% 0); } 60% { opacity: .5; transform: translateX(-3px); } }
+.files h3 { font: 400 clamp(32px, 3.3vw, 62px)/.95 var(--head); letter-spacing: -.05em; }
+.files .what { font-size: clamp(16px, 1.15vw, 20px); line-height: 1.35; font-weight: 600; text-wrap: balance; }
+.files .did { list-style: none; padding: 0; color: #cbc2dc; font-size: clamp(14.5px, .95vw, 17px); line-height: 1.4; }
+.files .did li + li { margin-top: 7px; }
+.files .tech { font: 500 clamp(12.5px, .85vw, 15px)/1.45 var(--mono); color: #b295f0; }
+.files .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.files .button { margin: 0; padding: 12px; font-size: 14px; white-space: nowrap; color: #e0c8ff; background: #a35bff2b; border: 1px solid var(--glow); }
+.files .button.quiet { background: none; border-color: #5a4a80; color: #cbc2dc; }
+.files .button:hover { background: var(--glow); color: var(--ink); }
+.files .flip { display: none; }
+/* a certificate up close: the same dark window, the scan in its own colours */
+.paper { background: #171124; color: var(--text); border: 3px solid var(--glow); }
+.paper > div { margin: 0; border: 0; padding: clamp(14px, 1.6vw, 22px); }
+.paper p { color: #cdc1e4; }
+.paper .button { background: var(--glow); color: var(--ink); }
+.paper .button.quiet { background: #34265a; color: var(--text); }
 .top i { font-style: normal; }
 .top .brief { display: none; }
-.projects .list-panel { width: min(430px, 100%); }
-.projects .list-panel span { font-size: 18px; }
-.projects .list-panel small { display: block; font-size: 15px; line-height: 1.35; margin-top: 2px; color: #d6cbea; }
-.projects .list-panel button:hover small, .projects .list-panel button:focus-visible small { color: inherit; }
 .plain-go a + a { margin-left: 14px; }
 .paper img.logo { height: 170px; padding: 34px; }
 .seal { display: block; height: 190px; margin: 6px auto 0; }
@@ -177,6 +216,16 @@ html:has(dialog[open]) { overflow: hidden; }
   .card h2 { font-size: 27px; margin: 4px 0 10px; }
   .card dl > div { padding: 5px 0; grid-template-columns: 5.6em 1fr; font-size: 15px; }
   .title { font-size: 13.5vw; }
+  .set { margin-top: auto; width: 100%; }
+  .dial button { padding: 11px 4px 11px 12px; font-size: 14px; gap: 8px; }
+  .files h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* its name is lit above */
+  .files .tech { font-size: 12px; }
+  .files article { gap: 9px; padding: 11px 13px 12px; }
+  .files .what { font-size: 15.5px; line-height: 1.3; }
+  .files .did { font-size: 14px; line-height: 1.32; }
+  .files .did li + li { margin-top: 3px; }
+  .files .button { padding: 13px 10px; font-size: 13px; }
+  .files .look { display: none; } /* you tap the TV */
   .skills .view, .projects .view, .certificates .view, .github .view { justify-content: flex-start; }
   /* the screens are small here, so everything on them is also written out */
   .groups { margin-top: auto; padding: 3px 12px; width: 100%; background: rgb(12 9 18 / .88); border: 2px solid var(--glow); }
@@ -187,7 +236,6 @@ html:has(dialog[open]) { overflow: hidden; }
   .groups .now button { color: #c9a0ff; }
   .groups ul { position: static; width: auto; height: auto; clip-path: none; display: inline; padding: 0; list-style: none; color: #d6cbea; }
   .groups ul li { display: inline-block; margin-right: 10px; }
-  .close-up .says { display: none; } /* it would cover the screen you opened */
   .list-panel { margin-top: auto; padding: 10px 6px; }
   .list-panel button { padding: 9px 8px; }
   /* all nine fit, so the box never catches a swipe */
@@ -195,7 +243,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .certificates .list-panel button { padding: 6px 8px; }
   .certificates .list-panel span { font-size: 14px; }
   .github .count { margin-top: auto; }
-  .says { left: 16px; right: 16px; bottom: calc(max(var(--above, 0px), 62px) + 10px); width: fit-content; font-size: 15px; }
+  .says { font-size: 15px; padding: 9px 12px; max-width: min(260px, calc(100vw - 24px)); }
   .cue { z-index: 7; left: 16px; right: 16px; bottom: 12px; font-size: 13px; }
   .cue .try { padding: 13px 10px; }
   .cue button { padding: 11px 10px; margin-left: auto; }
@@ -204,10 +252,9 @@ html:has(dialog[open]) { overflow: hidden; }
 @media (max-width: 600px), (max-height: 480px) {
   .paper { overscroll-behavior: contain; }
   .paper > div { padding-bottom: 0; }
-  .paper .row { position: sticky; bottom: 0; margin-inline: -4px; padding: 10px 4px 12px; background: var(--paper); gap: 6px; }
+  .paper .row { position: sticky; bottom: 0; margin-inline: -4px; padding: 10px 4px 12px; background: #171124; gap: 6px; }
   .paper .row .button { margin-top: 0; padding: 16px 9px; font-size: clamp(12px, 3.4vw, 14px); letter-spacing: -.04em; white-space: nowrap; }
-  .paper.games img { max-height: 24vh; }
-}
+  }
 /* short screens: smaller boxes, so the scene still shows */
 @media (max-aspect-ratio: 85/100) and (max-height: 740px) {
   .view { padding-bottom: 62px; }
@@ -216,13 +263,13 @@ html:has(dialog[open]) { overflow: hidden; }
   .card dl > div { padding: 3px 0; font-size: 14px; line-height: 1.35; }
   .contacts a { padding-block: 10px; }
   .title { font-size: 11.5vw; }
+  .projects .title { font-size: 9.5vw; } /* clear of the small screens */
   .certificates .list-panel button { padding-block: 4px; }
   .certificates .list-panel li + li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .projects .list-panel button { padding-block: 6px; }
-  .projects .list-panel span { font-size: 16px; }
-  .projects .list-panel small { font-size: 13.5px; line-height: 1.3; margin-top: 0; }
-  .count { font-size: 17px; }
-  .says { font-size: 13px; padding: 7px 12px; min-height: 0; }
+        .count { font-size: 17px; }
+  .files .flip { display: block; }
+  .set:not(.more) .did, .more .what, .more .tech, .more .row a { display: none; }
+  .says { font-size: 13.5px; padding: 7px 10px; max-width: 230px; }
   .card .tag { display: none; }
 }
 /* tablets held upright: a smaller name, so she stays in the light */
@@ -240,20 +287,29 @@ html:has(dialog[open]) { overflow: hidden; }
   .title { font-size: 10.5svh; }
   .groups { margin-top: 10px; padding-block: 4px; }
   .groups button { font-size: 18px; padding: 8px 0; }
-  .list-panel, .projects .list-panel { margin-top: 10px; padding: 5px 4px; width: 46vw; }
-  .list-panel button { padding: 3px 8px; }
+  .list-panel,   .list-panel button { padding: 3px 8px; }
   .list-panel span { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .projects .list-panel button { padding-block: 5px; }
-  .projects .list-panel span { font-size: 16px; }
-  .projects .list-panel small { font-size: 13px; line-height: 1.3; }
-  .card { width: 48vw; padding: 8px 14px; }
+        .card { width: 48vw; padding: 8px 14px; }
   .card .tag { display: none; }
   .card h2 { font-size: 20px; margin: 0 0 6px; }
   .card dl > div { padding: 3px 0; font-size: 13.5px; line-height: 1.35; }
   .count { font-size: 17px; }
   .contacts a { padding-block: 10px; }
-  .says { left: auto; right: var(--edge); bottom: 66px; font-size: 13px; padding: 7px 12px; min-height: 0; }
-  .says.about { left: var(--edge); right: auto; top: 50px; bottom: auto; } /* not over his photo */
+  .files .flip { display: block; }
+  .set:not(.more) .did, .more .what, .more .tech, .more .row a { display: none; }
+  .says { font-size: 13.5px; padding: 7px 10px; max-width: 230px; }
+  .site:has(.certificates.on) .cue { flex-direction: column; align-items: flex-end; } /* side by side they cover the last certificate */
+  .set { margin-top: 8px; width: 39vw; }
+  .dial button { padding: 8px 4px 8px 9px; font-size: 13px; gap: 7px; }
+  .files h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .files .tech { font-size: 11.5px; }
+  .files article { gap: 8px; padding: 9px 11px 10px; }
+  .files .what { font-size: 14.5px; }
+  .files .did { font-size: 13px; line-height: 1.28; }
+  .files .did li + li { margin-top: 2px; }
+  .files .button { padding: 12px 9px; font-size: 12.5px; }
+  .files .look { display: none; }
+  .offscreen h2 { font-size: 17svh; }
   .about .card { margin: auto 0 0; }
   .cue { bottom: 12px; font-size: 13px; }
 }
@@ -283,3 +339,44 @@ html:has(dialog[open]) { overflow: hidden; }
 .plain li { margin: 5px 0; }
 .plain-links { padding: 0 !important; list-style: none; margin-top: 10px; }
 .plain-note { background: #dccff5; padding: 12px 16px; margin-bottom: 24px; }
+
+/* upright, the page reaches below her contact card: let it go dark there */
+@media (max-aspect-ratio: 85/100) {
+  .contact .view { background: linear-gradient(rgb(12 9 18 / 0) 80%, rgb(12 9 18 / .96) 93%); }
+}
+@media (min-aspect-ratio: 85/100) and (max-height: 480px) and (max-width: 760px) {
+  .top a { white-space: nowrap; font-size: 12px; }
+  .set { width: 40vw; margin-top: 4px; }
+  .dial button { padding-inline: 7px 2px; gap: 5px; font-size: 11.5px; }
+  .files article { gap: 6px; padding: 7px 9px 8px; }
+  .files .did { font-size: 12px; line-height: 1.25; }
+  .files .row { gap: 5px; }
+  .files .button { padding: 10px 8px; font-size: 12px; }
+}
+
+/* in front of the TV: only the names, the pictures and the way back. Last, so it wins at every size */
+.near { touch-action: pan-y; }
+.near .says, .near .projects .title, .near .files { display: none; }
+.near .set { position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); translate: -50% 0; width: min(820px, calc(100vw - 24px)); margin: 0; }
+.reel { display: grid; grid-template-columns: 54px 1fr 54px auto; align-items: stretch; }
+.reel p { margin: 0; padding: 9px 12px; min-height: 54px; display: flex; align-items: center; gap: 12px; color: #cbc2dc; font-size: 15px; line-height: 1.3; }
+.reel b { font: 500 15px/1 var(--mono); color: #c9a0ff; }
+.reel button { border: 0; background: none; color: #e0c8ff; font: 500 15px/1 var(--mono); text-transform: lowercase; cursor: pointer; padding: 0 16px; }
+.reel button + *, .reel p + button { border-left: 1px solid #4a3d68; }
+.reel button:hover, .reel button:focus-visible { background: #34205e; color: #fff; }
+.reel i { display: block; width: 11px; height: 11px; margin: auto; border: solid currentColor; border-width: 0 2.5px 2.5px 0; rotate: -45deg; }
+.reel .before i { rotate: 135deg; }
+@media (min-aspect-ratio: 3/2) { .near .set { left: 36%; width: min(820px, 64vw); } }
+@media (max-width: 600px), (max-height: 480px) {
+  .reel { grid-template-columns: 1fr 1fr 1.4fr; }
+  .reel p { grid-area: 1 / 1 / auto / -1; font-size: 14px; padding: 6px 13px; min-height: 50px; border-bottom: 1px solid #4a3d68; }
+  .reel button { font-size: 13px; padding: 0 11px; min-height: 46px; }
+  .reel .before { border-right: 1px solid #4a3d68; }
+  .near .set { bottom: 10px; }
+}
+@media (min-aspect-ratio: 85/100) and (max-height: 480px) { /* sideways phone: one row, so the TV stays big */
+  .near .set { display: grid; grid-template-columns: auto 1fr; }
+  .near .dial { border: 0; border-right: 1px solid #4a3d68; }
+  .near .reel { grid-template-columns: 46px 1fr 46px auto; }
+  .near .reel p { grid-area: auto; min-height: 0; border-bottom: 0; font-size: 0; justify-content: center; }
+}

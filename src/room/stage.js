@@ -1,7 +1,7 @@
 // Puts the room, the girl, the camera and the glitch together. The page only tells it where the scroll is.
 import * as THREE from 'three'
 import { loadGirl } from './girl.js'
-import { Motion, loadMocap } from './motion.js'
+import { PACE, Motion, loadMocap } from './motion.js'
 import { makeActs } from './acts.js'
 import { buildBedroom, cover, MONO, HEAD_FONT } from './bedroom.js'
 
@@ -14,15 +14,15 @@ const VIEWS = {
   opening: { wide: [[-0.02, 1.0, 2.35], [0.1, 0.76, -0.4], 37, [0.09, 0]], tall: [[0.36, 0.92, 2.35], [0.5, 0.62, -0.2], 34, [0, -0.13]] },
   about: { wide: [[0.02, 1.35, 1.92], [0.08, 1.23, 0.4], 34], tall: [[0.28, 1.35, 3.75], [0.35, 1.25, 0.5], 32, [0, 0.25]] },
   skills: { wide: [[0, 0, 0], [0, 0, 0], 44, [0.19, 0.03]], tall: [[0, 0, 0], [0, 0, 0], 44, [0, 0.13]] },
-  projects: { wide: [[1.35, 1.2, 1.3], [-2, 0.97, 1.12], 41, [0.17, 0]], tall: [[2.15, 1.25, 1.25], [-2, 0.95, 1.14], 57, [0, 0.13]] },
-  certificates: { wide: [[1.55, 1.36, -0.16], [-2.1, 1.28, -0.34], 38, [0.18, 0]], tall: [[1.9, 1.36, -0.36], [-2.1, 1.32, -0.36], 58, [0, 0.16]] },
+  projects: { wide: [[1.15, 1.1, 1.3], [-2, 0.88, 1.03], 36, [0.188, 0], 1.85], low: [[1.15, 1.1, 1.3], [-2, 0.8, 1.03], 36, [0.205, 0], 1.95], tablet: [[2.1, 1.2, 1.12], [-2, 0.85, 1.03], 48, [0.06, 0.14]], tall: [[2.1, 1.2, 1.12], [-2, 0.85, 1.03], 57, [0, 0.22]] },
+  certificates: { wide: [[0.5, 1.47, -0.02], [-2.1, 1.47, -0.02], 38, [0, 0], 1.95], tall: [[1.95, 1.4, 0.09], [-2.1, 1.36, 0.09], 68, [0, 0.15]] },
   github: { wide: [[-0.3, 1.24, 0.62], [2.05, 1.19, -0.6], 46, [0.05, 0]], tall: [[-0.95, 1.25, 0.2], [2.05, 1.3, -0.17], 54, [0, 0.12]] },
   contact: { wide: [[-0.1, 1.35, 1.5], [-0.16, 1.27, 0.4], 34], tall: [[0.02, 1.36, 1.95], [0.05, 1.31, 0.4], 32, [0, 0.13]] },
 }
 // how far the camera slides from the top to the bottom of a part
 const SLIDE = {
   opening: [0.1, -0.04, -0.3], about: [0.1, 0, -0.12], skills: [0, 0, 0],
-  projects: [-0.2, 0, -0.06], certificates: [-0.22, 0, -0.1], github: [0.16, 0.02, -0.12], contact: [0.06, 0, -0.22],
+  projects: [-0.2, 0, -0.06], certificates: [-0.12, 0, -0.06], github: [0.16, 0.02, -0.12], contact: [0.06, 0, -0.22],
 }
 
 const GLITCH = {
@@ -53,8 +53,10 @@ const GLITCH = {
         float bar = step(1. - amount * .055, h(cell.x * 3.1 + cell.y * 7.7 + tick));
         c = mix(c, h(cell.y + tick) > .5 ? vec3(.36, .1, 1.) : vec3(.88, .82, 1.), bar);
       }
+      c = pow(max(c, 0.), vec3(1.1)) * 1.16; // the dark goes darker, what glows stays
+      c += (h(dot(floor(gl_FragCoord.xy / 1.5), vec2(12.9, 78.2)) * .01 + tick) - .5) * .0045; // grain
       c *= 1. - .14 * step(.66, fract(gl_FragCoord.y / lines));
-      vec2 q = vUv - .5; c *= 1. - dot(q, q) * .55;
+      vec2 q = vUv - .5; c *= 1. - dot(q, q) * .7;
       gl_FragColor = vec4(c + beam * vec3(.75, .62, 1.), 1.);
       #include <colorspace_fragment>
     }`,
@@ -82,12 +84,15 @@ export async function createStage(canvas, content, events) {
   const faces = photos.slice(0, content.room.photos.length).filter(Boolean)
   const bedroom = buildBedroom({
     skills: content.skills, certificates: content.certifications, projects: content.room.projects, days: content.days,
-    posters: content.room.posters, sleepy: photos[content.room.photos.length],
+    posters: content.room.posters, sleepy: photos[content.room.photos.length], terminal: content.room.terminal, facts: content.room.facts,
   })
   scene.add(bedroom.room, girl.root)
-  content.room.projects.forEach((p, i) => image(p.shots[0][0]).then((im) => bedroom.print(i, im))) // not waited for
-  scene.add(new THREE.AmbientLight('#d6d0ea', 0.8))
-  const key = new THREE.DirectionalLight('#fff6f2', 1.4)
+  const prints = (from, to) => content.room.projects.forEach((p, i) => p.shots.slice(from, to).forEach(([src], j) => image(src).then((im) => bedroom.print(i, from + j, im))))
+  prints(0, 1) // not waited for
+  let printed = false
+  content.certifications.forEach((c, i) => c.photo && image(c.photo).then((im) => bedroom.film(i, im)))
+  scene.add(new THREE.AmbientLight('#d6d0ea', 0.62))
+  const key = new THREE.DirectionalLight('#f4ecff', 1.25)
   scene.add(key, key.target)
 
   // the tablet she holds, with his photos open. Same size as a print, so her grip (GRIP in motion.js) fits it
@@ -200,11 +205,12 @@ export async function createStage(canvas, content, events) {
     renderer.setSize(w, h, false)
     target.setSize(Math.round(w * steps[step]), Math.round(h * steps[step]))
     glitch.uniforms.lines.value = 3 * steps[step]
+    bedroom.arrange(w / seen < 0.85)
   }
   new ResizeObserver(resize).observe(canvas)
   resize()
 
-  const state = { part: null, next: null, cutAt: -9, progress: 0, edge: 0, off: 0, skill: null, day: null }
+  const state = { part: null, next: null, cutAt: -9, progress: 0, edge: 0, off: 0, skill: null, day: null, channel: 0, shot: 0, leaving: null, gone: false }
   const pointer = new THREE.Vector2()
   const pointerSlow = new THREE.Vector2()
   let clock = 0
@@ -212,11 +218,27 @@ export async function createStage(canvas, content, events) {
   const cam = { p: new V(), l: new V() }
 
   let caught = false // has the visitor seen her with the photo yet
-  const enter = (part) => {
+  // she switches the screen off: contact goes on, no cut
+  const PRESS = 1.95 * PACE
+  const leave = () => {
+    state.leaving = clock
+    const from = girl.rigs.body.bones.rightUpperArm.getWorldPosition(new V())
+    const to = camera.position.clone().add(new V(0.05, -0.05, 0))
+    motion.play(acts.leave.beats)
+    motion.reachAt = from.add(to.sub(from).setLength(0.47))
+  }
+  const enter = (to) => {
+    const part = to === 'leave' ? 'contact' : to
     state.part = part
+    state.leaving = null
+    state.off = 0
+    if (state.gone) events.off?.(state.gone = false)
+    bedroom.show(part)
+    if (part === 'projects' && !printed) prints(1, printed = 9)
     partClock = 0
     focus.ready = false
-    motion.start(acts[part])
+    closer = 0
+    motion.start(part === 'certificates' && size[0] / seen < 0.85 ? { ...acts[part], at: [-1.6, -0.76] } : acts[part])
     photo.visible = !!acts[part].photo
     glow.position.copy(glowHome)
     glow.intensity = glow.userData.full
@@ -231,6 +253,7 @@ export async function createStage(canvas, content, events) {
     bedroom.tv.material.color.setScalar(part === 'projects' ? 1 : 0.012) // off, so it doesn't shine behind the certificates
     bedroom.secret.forEach((p) => { p.visible = caught || part === 'contact' })
     if (part !== 'github') bedroom.commits(99, false)
+    if (to === 'leave') leave()
   }
 
   // Skills: all screens at once; the camera moves in on the one that was clicked
@@ -245,20 +268,42 @@ export async function createStage(canvas, content, events) {
     focus.ready = true
   }
 
+  // Projects: a click brings the visitor right in front of the TV
+  let closer = 0
+  const front = { p: new V(), l: new V(), space: { top: 70, bottom: 150 } }
+  const goCloser = (dt, w, h, shift) => {
+    closer = calm ? +!!state.near : THREE.MathUtils.damp(closer, +!!state.near, 5, dt)
+    if (closer < 0.001) return shift
+    if (state.near) front.space = state.near
+    const { top, bottom } = front.space
+    const beside = w / h > 1.5 // wide pages: she sits next to it (.near .set in room.css moves the same). A long lens keeps her whole
+    const fov = w < h ? 46 : beside ? 20 : 36
+    const perMetre = Math.min((h - top - bottom) / (beside && h > 480 ? 0.82 : 0.76), w / (beside ? 2 : 0.98)) // the glass and a bit of its frame fill the free space
+    front.l.copy(bedroom.tv.position)
+    front.p.copy(front.l).x += h / perMetre / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2))
+    camera.position.lerp(front.p, closer)
+    cam.l.lerp(front.l, closer)
+    camera.fov = THREE.MathUtils.lerp(camera.fov, fov, closer)
+    const aside = beside ? -0.14 : 0
+    return [THREE.MathUtils.lerp(shift[0], aside, closer), THREE.MathUtils.lerp(shift[1], (bottom - top) / 2 / h, closer)]
+  }
+
   const frameCamera = (dt) => {
     const [w, full] = size
     const h = seen // framed for the visible part; the rest is extra picture below it
     const tall = w / h < 0.85
-    const view = VIEWS[state.part][tall ? 'tall' : 'wide']
-    const [p, l, fov, shift = [0, 0]] = view
+    const views = VIEWS[state.part]
+    const view = tall ? (w >= 600 && views.tablet) || views.tall : (h < 480 && views.low) || views.wide // low: a phone held sideways
+    const [p, l, fov, still = [0, 0], room = 1.45] = view // room: how wide the page must be before the lens has to widen
     const s = SLIDE[state.part]
     const u = state.progress - 0.5
     pointerSlow.lerp(pointer, 1 - Math.exp(-dt * 3))
     const sway = calm ? 0 : 1
     cam.p.set(p[0] + s[0] * u + (pointerSlow.x * 0.045 + Math.sin(clock * 0.31) * 0.008) * sway,
       p[1] + s[1] * u + (pointerSlow.y * 0.025 + Math.sin(clock * 0.43 + 1) * 0.006) * sway, p[2] + s[2] * u)
+    if (state.leaving !== null && !calm) cam.p.z -= 0.16 * THREE.MathUtils.smoothstep(clock - state.leaving, 1.2 * PACE, PRESS)
     camera.position.copy(cam.p)
-    camera.fov = tall ? fov : fov * (w / h < 1.45 ? 1.45 / (w / h) : 1)
+    camera.fov = tall ? fov : fov * (w / h < room ? room / (w / h) : 1)
     camera.aspect = w / h
     cam.l.set(...l)
     if (state.part === 'skills') {
@@ -266,6 +311,7 @@ export async function createStage(canvas, content, events) {
       camera.position.copy(focus.p).add(cam.p.sub(cam.l.set(...p)))
       cam.l.copy(focus.l)
     }
+    const shift = state.part === 'projects' ? goCloser(dt, w, h, still) : still
     camera.lookAt(cam.l)
     if (shift[0] || shift[1] || full !== h) camera.setViewOffset(w, h, -shift[0] * w, shift[1] * h, w, full)
     else camera.clearViewOffset()
@@ -278,7 +324,7 @@ export async function createStage(canvas, content, events) {
 
   const ray = new THREE.Raycaster()
   const pick = (x, y) => {
-    const list = state.part === 'projects' ? bedroom.games : state.part === 'certificates' ? bedroom.papers : state.part === 'skills' ? bedroom.screens : state.part === 'github' ? [bedroom.commitWall] : []
+    const list = state.leaving !== null ? [] : state.part === 'projects' ? [bedroom.tv] : state.part === 'certificates' ? bedroom.papers : state.part === 'skills' ? bedroom.screens : state.part === 'github' ? [bedroom.commitWall] : []
     if (!list.length) return null
     ray.setFromCamera(new THREE.Vector2(x, y), camera)
     return ray.intersectObjects(list, false)[0] ?? null
@@ -295,6 +341,12 @@ export async function createStage(canvas, content, events) {
       state.next = null
     }
     if (!state.part) return
+    if (state.leaving !== null) { // the picture collapses when her finger reaches the glass
+      const t = clock - state.leaving
+      state.off = calm ? +(t > 0.4) : THREE.MathUtils.clamp((t - PRESS) / 0.75, 0, 1)
+      if (state.off > 0.98 && !state.gone) events.off?.(state.gone = true)
+    }
+    const pressed = state.leaving === null || calm ? 0 : Math.max(0, 1 - Math.abs(clock - state.leaving - PRESS) / 0.16)
     const burst = calm ? 0 : Math.max(0, 1 - Math.abs(since - 0.15) / 0.3)
     motion.update(dt, pointer, calm)
     if (photo.visible) {
@@ -304,28 +356,26 @@ export async function createStage(canvas, content, events) {
     if (state.part === 'opening' && partClock < 4) bedroom.power(calm ? 99 : partClock)
     if (state.part === 'github') bedroom.commits(calm ? 99 : partClock, !calm, state.day)
     // things you can click light up one after another, until you touch one
-    const many = state.part === 'skills' ? 5 : state.part === 'projects' ? bedroom.games.length : bedroom.papers.length
+    const many = state.part === 'skills' ? 5 : bedroom.papers.length
     const wink = calm || hovered !== null || partClock < 1.2 || (partClock * 0.9) % 1 > 0.6 ? null : Math.floor(partClock * 0.9) % many
     if (state.part === 'skills') bedroom.screens.forEach((s, i) => {
       const k = i > 4 ? 0.5 : i === state.skill ? 1.25 : state.skill !== null ? 0.2 : hovered === i || i === wink ? 1.3 : 0.88
       s.material.color.lerp(new THREE.Color(k, k, k), Math.min(1, dt * 8))
     })
     else if (state.part !== 'opening') bedroom.screens.forEach((s) => s.material.color.setScalar(state.part === 'github' ? 0.003 : 1)) // dark behind the GitHub text
-    if (state.part === 'projects') bedroom.play(hovered ?? Math.floor(partClock / 3.6) % bedroom.games.length, clock, calm)
-    bedroom.games.forEach((g, i) => {
-      g.userData.lift += ((state.part === 'projects' && (hovered ?? wink) === i ? 1 : 0) - g.userData.lift) * Math.min(1, dt * 10)
-      g.position.x = g.userData.home.x + g.userData.lift * 0.09
-      g.material[0].color.setScalar(state.part === 'projects' ? 1.5 + g.userData.lift * 0.7 : 0.3)
-    })
+    if (state.part === 'projects') {
+      bedroom.play(state.channel, state.shot, clock, calm, !!state.near)
+    }
+    if (!calm) bedroom.live(clock)
     bedroom.papers.forEach((p, i) => {
       p.userData.lift += ((state.part === 'certificates' && (hovered ?? wink) === i ? 1 : 0) - p.userData.lift) * Math.min(1, dt * 10)
-      p.position.x = p.userData.home.x + p.userData.lift * 0.07
-      p.scale.setScalar(1 + p.userData.lift * 0.06)
-      p.material.color.setScalar(state.part === 'projects' ? 0.35 : 1 + p.userData.lift * 0.45)
+      p.position.x = p.userData.home.x + p.userData.lift * 0.03
+      p.scale.setScalar(p.userData.fit * (1 + p.userData.lift * 0.05))
+      p.material.color.setScalar(1 + p.userData.lift * 0.4)
     })
     frameCamera(dt)
     const u = glitch.uniforms
-    u.amount.value = Math.min(1, burst ** 0.7 + (calm ? 0 : state.edge * 0.16))
+    u.amount.value = Math.min(1, burst ** 0.7 + pressed * 0.5 + (calm ? 0 : state.edge * 0.16))
     u.time.value = clock % 60
     u.off.value = state.off
     renderer.setRenderTarget(target)
@@ -346,11 +396,12 @@ export async function createStage(canvas, content, events) {
     raf = requestAnimationFrame(loop)
     const real = (now - last) / 1000
     last = now
-    if (paused || document.hidden || (state.off >= 0.999 && dark)) return
+    if (paused || document.hidden || (state.off >= 0.999 && dark && !state.next)) return
     dark = state.off >= 0.999 // draw the switched-off screen once, then rest
     tick(Math.min(real, 0.05))
     // watch the real frame time and lower the sharpness when it stays bad
-    if (real < 0.25 && ++frames > 60) {
+    // (browsers slow a window down on purpose while you work in another one, that says nothing about the device)
+    if (real < 0.25 && document.hasFocus() && ++frames > 60) {
       slow = slow * 0.96 + (real > 0.0245 ? 1 : 0) * 0.04
       if (slow > 0.6 && step < steps.length - 1) {
         step += 1
@@ -364,37 +415,64 @@ export async function createStage(canvas, content, events) {
   enter('opening')
   tick(0.001)
   await renderer.compileAsync(scene, camera)
+  bedroom.textures().forEach((t) => renderer.initTexture(t)) // so the first visit to a part doesn't stutter
   if (!import.meta.env.DEV || !new URLSearchParams(location.search).has('still')) raf = requestAnimationFrame((t) => { last = t; loop(t) })
 
   const api = {
     calm,
     go(part) {
-      const heading = state.next ?? state.part
+      const heading = state.next ?? (state.leaving !== null ? 'leave' : state.part)
       if (part === heading) return
+      if (part === 'leave' && state.part === 'contact' && !state.next) return leave()
       state.next = part
       if (clock - state.cutAt > 0.3) state.cutAt = clock
     },
     replay() { enter('opening') },
-    scroll(progress, edge, off) { Object.assign(state, { progress, edge, off }) },
+    scroll(progress, edge) { Object.assign(state, { progress, edge }) },
+    // where her head is on the page: middle, top and half its width
+    head() {
+      const p = girl.rigs.body.bones.head.getWorldPosition(new V())
+      const side = p.clone().add(new V(0.16, 0, 0).applyQuaternion(camera.quaternion)).project(camera)
+      const top = p.clone().add(new V(0, 0.27, 0)).project(camera)
+      const mid = p.clone().add(new V(0, 0.09, 0)).project(camera)
+      return { x: ((mid.x + 1) / 2) * size[0], y: ((1 - mid.y) / 2) * size[1], top: ((1 - top.y) / 2) * size[1], r: Math.abs(side.x - mid.x) / 2 * size[0] }
+    },
     point(x, y) { pointer.set(x, y) },
     skill(i) { state.skill = i },
     day(i) { state.day = i },
-    // takes a certificate or a game off the wall (or puts it back) and says where on the page it was
-    take(kind, i, away) {
-      const p = bedroom[kind][i]
-      const [a, b] = kind === 'games' ? [0.17, 0.238] : [0.23, 0.163]
+    tv(channel, shot, near) { Object.assign(state, { channel, shot, near }) }, // near: null, or the space the page needs above and below the TV
+    // the visitor changed the channel: she looks at the TV, then at the visitor
+    react() {
+      if (state.part === 'projects' && !state.next) motion.play(acts.projects.channel, acts.projects.idle)
+    },
+    // takes a certificate off the wall (or puts it back) and says where on the page it was
+    take(i, away) {
+      const p = bedroom.papers[i]
+      const [a, b] = p.userData.size
       p.visible = !away
       if (state.part) tick(0.0001)
-      const c = [[-a, b], [a, b], [-a, -b], [a, -b]].map(([x, y]) => p.localToWorld(kind === 'games' ? new V(0.03, y, -x) : new V(x, y, 0)).project(camera))
+      const c = [[-a, b], [a, b], [-a, -b], [a, -b]].map(([x, y]) => p.localToWorld(new V(x, y, 0)).project(camera))
       const xs = c.map((v) => ((v.x + 1) / 2) * size[0])
       const ys = c.map((v) => ((1 - v.y) / 2) * size[1])
-      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, width: Math.max(...xs) - Math.min(...xs), turn: kind === 'games' ? 0 : p.rotation.z }
+      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, width: Math.max(...xs) - Math.min(...xs), turn: p.rotation.z }
     },
     hoverPaper,
     pick(x, y) {
       const hit = pick(x, y)
       if (!hit) return null
-      return state.part === 'github' ? { day: hit.instanceId } : { project: hit.object.userData.project, certificate: hit.object.userData.certificate, skill: hit.object.userData.skill }
+      return state.part === 'github' ? { day: hit.instanceId } : { tv: hit.object === bedroom.tv, certificate: hit.object.userData.certificate, skill: hit.object.userData.skill }
+    },
+    // what her speech shouldn't cover, as boxes on the page
+    keepClear() {
+      const things = { skills: bedroom.screens, projects: [bedroom.tv], certificates: bedroom.papers, github: bedroom.signs, about: [glassPane] }[state.part] ?? []
+      return things.map((o) => {
+        o.geometry.boundingBox ?? o.geometry.computeBoundingBox()
+        const { min, max } = o.geometry.boundingBox
+        const c = [[min.x, min.y], [max.x, min.y], [min.x, max.y], [max.x, max.y]].map(([x, y]) => o.localToWorld(new V(x, y, 0)).project(camera))
+        const xs = c.map((v) => ((v.x + 1) / 2) * size[0])
+        const ys = c.map((v) => ((1 - v.y) / 2) * size[1])
+        return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }
+      })
     },
     pause(p) { paused = p },
     dispose() {
@@ -402,6 +480,6 @@ export async function createStage(canvas, content, events) {
       renderer.dispose()
     },
   }
-  if (import.meta.env.DEV) window.__room = { papers: bedroom.papers, secret: bedroom.secret, tick, enter, motion, state, stats, girl, camera, step: () => steps[step] }
+  if (import.meta.env.DEV) window.__room = { clear: () => api.keepClear(), papers: bedroom.papers, secret: bedroom.secret, tick, enter, motion, state, stats, girl, camera, step: () => steps[step] }
   return api
 }

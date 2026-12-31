@@ -11,13 +11,15 @@ const Q = THREE.Quaternion
 const FINGERS = /Thumb|Index|Middle|Ring|Little/
 const HEAD_CHAIN = ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', 'leftEye', 'rightEye']
 
+// how much slower than written everything she does is played (1 = as written in acts.js)
+export const PACE = 1.25
 // delay before a part starts to follow (s), and how fast it moves
 const FEEL = (k) => {
-  if (/Eye/.test(k)) return [0, 30, 1]
-  if (k === 'head') return [0.07, 7.2, 0.8]
-  if (k === 'neck') return [0.1, 6.6, 0.84]
-  if (/chest/i.test(k)) return [0.17, 5.4, 0.84]
-  if (k === 'spine') return [0.2, 5, 0.86]
+  if (/Eye/.test(k)) return [0, 32, 1]
+  if (k === 'head') return [0.05, 8.6, 0.8]
+  if (k === 'neck') return [0.07, 7.9, 0.84]
+  if (/chest/i.test(k)) return [0.12, 6.5, 0.84]
+  if (k === 'spine') return [0.14, 6, 0.86]
   if (/Shoulder/.test(k)) return [0.1, 7.5, 0.78]
   if (/Arm|Hand/.test(k)) return [0.13, 6.4, 0.85]
   if (FINGERS.test(k)) return [0.2, 7, 0.9]
@@ -112,6 +114,18 @@ export class Motion {
     this.deep1 = 0
     this.lookSoft = new THREE.Vector2()
     this.sigh = -9
+    this.reachAt = null // where her right hand goes when she switches the screen off
+    this.reached = 0
+  }
+
+  // carry on from the pose she is in now, without a cut
+  play(beats, idle = null) {
+    this.act = { ...this.act, beats, idle }
+    this.nextRandom = null
+    this.clock = 0
+    this.beat = 0
+    this.sigh = -9
+    this.setGoal(beats[0])
   }
 
   // start an act at once (hidden behind a glitch)
@@ -120,6 +134,8 @@ export class Motion {
     this.clock = 0
     this.beat = 0
     this.goalQueue = []
+    this.reachAt = null
+    this.reached = 0
     this.nextRandom = null
     const first = act.beats[0]
     const pose = first.pose
@@ -241,7 +257,7 @@ export class Motion {
     const { act, x, g, v, gv, body, face } = this
     if (!act) return
     this.time += dt
-    this.clock += dt
+    this.clock += dt / PACE
     const t = this.time
     this.runBeats(calm)
 
@@ -257,7 +273,7 @@ export class Motion {
       v[k] ??= [0, 0, 0]
       gv[k] ??= [0, 0, 0]
       const go = since >= delay * (this.goal.slow ?? 1)
-      const wk = w / (this.goal.slow ?? 1)
+      const wk = w / (this.goal.slow ?? 1) / PACE
       for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) {
         if (go) {
           gv[k][j] += (wk * wk * 6 * (goal[k][j] - g[k][j]) - 4.9 * wk * gv[k][j]) * h
@@ -333,6 +349,7 @@ export class Motion {
 
     // 4. contact
     this.placeCard()
+    this.reached += ((this.goal.reach ?? 0) - this.reached) * Math.min(1, dt * 7)
     for (const pin of this.pins) this.hold(pin, t)
 
     // face and hair follow the body's head
@@ -388,6 +405,8 @@ export class Motion {
       target.y += this.typing * 0.004 * noise(t * 4.3, s + 1)
       target.z += this.typing * 0.007 * noise(t * 1.4, s + 2)
     }
+    const reach = this.reachAt && pin.hand && pin.sd === 'right' ? this.reached : 0
+    if (reach) target.lerp(this.reachAt, reach)
     const at = (b) => new V().setFromMatrixPosition(b.matrixWorld)
     const a = at(U)
     let b = at(M)
@@ -405,6 +424,7 @@ export class Motion {
     turnWorld(U, new Q().setFromUnitVectors(c.sub(a).normalize(), target.clone().sub(a).normalize()))
     const pq = E.parent.getWorldQuaternion(new Q()).invert()
     E.quaternion.copy(pq.multiply(turn))
+    if (reach) E.quaternion.slerp(new Q(), reach) // the hand goes on in line with the arm
     E.updateMatrixWorld(true)
     if (import.meta.env.DEV) pin.miss = at(E).distanceTo(target)
   }
