@@ -5,8 +5,8 @@ import { createStage } from './stage.js'
 import Plain from './Plain.jsx'
 
 const { about, skills, certifications, contact, links, room } = content
-// About comes late on purpose: first what he can do, then she breaks into his file
-const PARTS = ['opening', 'skills', 'projects', 'certificates', 'github', 'about', 'contact']
+// she notices you, looks him up, and then the same screens show what he can do
+const PARTS = ['opening', 'about', 'skills', 'projects', 'certificates', 'github', 'contact']
 // every project is its own stop; after contact she switches the screen off
 const fileStop = (i) => (i ? `projects-${i}` : 'projects')
 const STOPS = [...PARTS.flatMap((p) => (p === 'projects' ? room.projects.map((_, i) => fileStop(i)) : p)), 'leave']
@@ -293,6 +293,21 @@ export default function Page() {
           <p className="intro">{about.say}</p>
         </>)}
 
+        {section('about', <>
+          <div className="bits" aria-hidden="true"><pre>{BITS}</pre></div>
+          <div className="glass decoded" key={inside ? 'open' : 'shut'}>
+            <p className="ran" aria-hidden="true">{room.hack.open}</p>
+            <h2>{room.hack.name.map((w, i) => <span key={w}><Decode line={i}>{w}</Decode> </span>)}</h2>
+            <dl>
+              <div><dt>{room.labels.degree}</dt><dd><Decode line={1}>{about.degree}, {about.year}</Decode></dd></div>
+              <div><dt>{room.labels.school}</dt><dd><Decode line={2}>{about.school}</Decode></dd></div>
+              <div><dt>{room.labels.location}</dt><dd><Decode line={3}>{about.location}</Decode></dd></div>
+              <div><dt>{room.labels.graduation}</dt><dd><Decode line={4}>{about.graduation}</Decode></dd></div>
+            </dl>
+            <p className="ran end" aria-hidden="true">&gt; <span className="caret" /></p>
+          </div>
+        </>)}
+
         {section('skills', <>
           <h2 className="title">{room.nav.skills}</h2>
           <ol className="groups" aria-label={room.skillsHint}>
@@ -353,21 +368,6 @@ export default function Page() {
           <h2 className="title">{room.nav.github}</h2>
           <p className="count"><b>{day === null ? total.toLocaleString('en') : days[day][1]}</b> {day === null ? room.githubTotal : dayText(days[day])}</p>
           <a className="button" href={contact.links.find((l) => l.label === 'GitHub').href}>{room.githubLink}</a>
-        </>)}
-
-        {section('about', <>
-          <div className="bits" aria-hidden="true"><pre>{BITS}</pre></div>
-          <div className="glass decoded" key={inside ? 'open' : 'shut'}>
-            <p className="ran" aria-hidden="true">{room.hack.open}</p>
-            <h2>{room.hack.name.map((w, i) => <span key={w}><Decode line={i}>{w}</Decode> </span>)}</h2>
-            <dl>
-              <div><dt>{room.labels.degree}</dt><dd><Decode line={1}>{about.degree}, {about.year}</Decode></dd></div>
-              <div><dt>{room.labels.school}</dt><dd><Decode line={2}>{about.school}</Decode></dd></div>
-              <div><dt>{room.labels.location}</dt><dd><Decode line={3}>{about.location}</Decode></dd></div>
-              <div><dt>{room.labels.graduation}</dt><dd><Decode line={4}>{about.graduation}</Decode></dd></div>
-            </dl>
-            <p className="ran end" aria-hidden="true">&gt; <span className="caret" /></p>
-          </div>
         </>)}
 
         {section('contact', <div className="panel card">

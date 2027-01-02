@@ -527,10 +527,10 @@
       "found": "1 person found",
       "name": ["Jose", "Bibera"],
       "target": "target: jose bibera",
-      "file": "jose.txt",
+      "file": "file.txt",
       "what": "cs student, 3rd year",
       "keys": ["F1 open", "F2 trace", "F3 copy", "F10 quit"],
-      "open": "> open jose.txt"
+      "open": "> open file.txt"
     },
     "terminal": [
       "> connect",
