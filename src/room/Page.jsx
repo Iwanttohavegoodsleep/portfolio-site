@@ -409,7 +409,7 @@ function Decode({ children, line }) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setN(1e9)
     const t0 = performance.now()
     const id = setInterval(() => {
-      const open = Math.floor((performance.now() - t0 - 150 - line * 90) / 16)
+      const open = Math.floor((performance.now() - t0 - 400 - line * 180) / 24)
       setN(open > 0 ? open : -Math.random()) // a new value each time, so the gibberish keeps changing
       if (open >= text.length) clearInterval(id)
     }, 60)

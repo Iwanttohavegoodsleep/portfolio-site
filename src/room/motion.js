@@ -341,7 +341,7 @@ export class Motion {
   }
 
   tap(t, i) { // bursts of keys with pauses to think
-    if (this.act.fast) return 0.5 * Math.max(0, Math.sin(t * (21 + (i % 4) * 3.1) + i * 2.1)) ** 2 // no time to think
+    if (this.act.fast) return 0.4 * Math.max(0, Math.sin(t * (15 + (i % 4) * 2.3) + i * 2.1)) ** 2 // no pauses
     const burst = Math.sin(t * 1.3) + Math.sin(t * 0.47 + 1) > -0.35
     return burst ? 0.4 * Math.max(0, Math.sin(t * (15 + (i % 4) * 2.3) + i * 2.1)) ** 2 : 0
   }
@@ -360,13 +360,13 @@ export class Motion {
       turn.premultiply(q)
     } else if (pin.hand && this.act.beats[0].typing) { // hands wander over the keys
       const s = pin.sd === 'left' ? 0 : 3
-      const quick = this.act.fast ? 2.2 : 1
+      const quick = this.act.fast ? 1.4 : 1
       target.x += this.typing * 0.014 * quick * noise(t * 1.7 * quick, s)
       target.y += this.typing * 0.004 * quick * noise(t * 4.3 * quick, s + 1)
       target.z += this.typing * 0.007 * quick * noise(t * 1.4 * quick, s + 2)
       if (this.act.enter && s) { // the last key: her hand goes up and comes down on Enter
         const d = this.clock - this.act.enter
-        target.y += 0.09 * Math.max(0, 1 - Math.abs(d + 0.14) / 0.14)
+        target.y += 0.09 * Math.max(0, 1 - Math.abs(d + 0.22) / 0.22)
         target.x += 0.05 * Math.max(0, 1 - Math.abs(d) / 0.35)
       }
     }
