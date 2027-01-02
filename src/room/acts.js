@@ -55,8 +55,8 @@ export function makeActs(P, copy) {
       beats: [ // her eyes jump from screen to screen
         { at: 0, pose: P.type, face: { blink: 0.08, sad: 0.1 }, typing: true }, // upright first: this pose puts her hands on the keys, and they stay there
         { at: 0.03, pose: mix('type', { ...near, head: [0.2, -0.1, 0.02], neck: [0.02, -0.06, 0] }), face: { blink: 0.08, sad: 0.1 }, typing: true },
-        { at: 0.45, pose: mix('type', { ...near, head: [0.3, 0.3, 0.02], neck: [0.05, 0.12, 0] }), face: { blink: 0.06, sad: 0.1 }, typing: true },
-        { at: 1.3, pose: mix('type', { ...near, head: [0.1, -0.5, 0.03], neck: [0, -0.2, 0] }), face: { blink: 0.06, sad: 0.1 }, typing: true },
+        { at: 0.3, pose: mix('type', { ...near, head: [0.3, 0.3, 0.02], neck: [0.05, 0.12, 0] }), face: { blink: 0.06, sad: 0.1 }, typing: true },
+        { at: 0.9, pose: mix('type', { ...near, head: [0.1, -0.5, 0.03], neck: [0, -0.2, 0] }), face: { blink: 0.06, sad: 0.1 }, typing: true },
         { at: (FOUND + 0.05) / PACE, pose: mix('type', { spine: [-0.14, 0, 0.01], chest: [-0.14, 0, 0], head: [0.2, -0.3, 0.06], neck: [0.02, -0.14, 0] }), face: { blink: 0.14, sad: 0.1 } },
       ],
     },
@@ -66,7 +66,7 @@ export function makeActs(P, copy) {
       hands: [['left', 'room'], ['right', 'room']],
       beats: [
         { at: 0, pose: mix('type', { ...lean, head: [0.42, 0.04, 0.05], neck: [0.22, 0, 0], ...eyes(-0.1, -0.1) }), face: { blink: 0.16, sad: 0.25 }, typing: true },
-        { at: 1.3, pose: mix('type', { ...lean, head: [0.4, 0.05, 0.07], neck: [0.22, 0.02, 0.01], ...eyes(0.02) }), face: { blink: 0.14, sad: 0.28 }, look: 1, say: say.about },
+        { at: 1.1, pose: mix('type', { ...lean, head: [0.4, 0.05, 0.07], neck: [0.22, 0.02, 0.01], ...eyes(0.02) }), face: { blink: 0.14, sad: 0.28 }, look: 1, say: say.about },
       ],
       idle: [
         { pose: mix('type', { ...lean, head: [0.4, -0.14, 0.03], neck: [0.2, -0.06, 0], ...eyes(-0.04, -0.2) }), face: { blink: 0.18, sad: 0.2 }, typing: true, hold: 3.2 },

@@ -2,8 +2,8 @@
 // The walls are drawn once and only slide, so they cost nothing; the other three redraw a few times a second until he is found.
 import * as THREE from 'three'
 
-export const FOUND = 2.8 // seconds after you arrive
-export const INSIDE = 4.2 // then you go through the glass and see her from inside her screen
+export const FOUND = 2 // seconds after you arrive
+export const INSIDE = 3.1 // then you go through the glass and see her from inside her screen
 const STEP = 1 / 14 // the drawn screens move in small steps, like an old machine
 const ROWS = 32
 const [INK, PALE, VIOLET, DIM, RED] = ['#0a0418', '#efe6ff', '#a66bff', '#6a4bb5', '#ff3b62']
