@@ -400,11 +400,6 @@
       "github": "point at a square"
     },
     "loading": "loading",
-    "photos": [
-      "me/stare.webp",
-      "me/smirk.webp",
-      "me/grin.webp"
-    ],
     "projects": [
       {
         "name": "Zelox",
@@ -429,16 +424,20 @@
         "ink": "#a9ccff",
         "shots": [
           [
-            "projects/zelox-home.webp",
-            "The front page of Zelox: See all your money in one place"
+            "projects/zelox-overview.webp",
+            "The overview: net worth, with every account and card"
           ],
           [
-            "projects/zelox-review.webp",
-            "The monthly review"
+            "projects/zelox-accounts.webp",
+            "All accounts in one list: banks, e-wallets and cash"
           ],
           [
-            "projects/zelox-bills.webp",
-            "Bills, debts and paydays in the next 14 days"
+            "projects/zelox-month.webp",
+            "The monthly review: what was spent, compared with the month before"
+          ],
+          [
+            "projects/zelox-connect.webp",
+            "Connecting your own AI assistant to Zelox"
           ]
         ]
       },
@@ -465,12 +464,20 @@
         "ink": "#16161a",
         "shots": [
           [
-            "projects/payledge-day.webp",
-            "The owner's page with the day's total and a receipt that was used twice"
+            "projects/payledge-store.webp",
+            "The store's day: the total, sales by hour, and a receipt that was used twice"
           ],
           [
-            "projects/payledge-scan.webp",
-            "Scanning a receipt on a phone, and the same receipt marked as already used"
+            "projects/payledge-steps.webp",
+            "Scanning a receipt: take the photo, check the values, save"
+          ],
+          [
+            "projects/payledge-used.webp",
+            "The same receipt scanned again is stopped"
+          ],
+          [
+            "projects/payledge-phone.webp",
+            "On a phone: a cashier's day, the owner's day and the calendar"
           ]
         ]
       },
@@ -494,17 +501,37 @@
         "shots": [
           [
             "projects/manga-title.webp",
-            "The title screen of Manga Shelf"
+            "The title screen"
           ],
           [
-            "projects/manga-config.webp",
-            "The settings screen"
+            "projects/manga-library.webp",
+            "The library, with how far you are in each manga"
+          ],
+          [
+            "projects/manga-story.webp",
+            "The story screen: pick up where you stopped"
+          ],
+          [
+            "projects/manga-reader.webp",
+            "The reader, with two pages side by side"
           ]
         ]
       }
     ],
-    "album": "nobody",
-    "sleepyPhoto": "me/sleepy.webp",
+    "hack": {
+      "log": ["> find jose", "  hiding my address", "  tracing signal", "  breaking the lock", "  reading the file"],
+      "trace": "tracing...",
+      "place": "cebu city",
+      "cracking": "firewall",
+      "unlocked": "firewall down",
+      "found": "1 person found",
+      "name": ["Jose", "Bibera"],
+      "target": "target: jose bibera",
+      "file": "jose.txt",
+      "what": "cs student, 3rd year",
+      "keys": ["F1 open", "F2 trace", "F3 copy", "F10 quit"],
+      "open": "> open jose.txt"
+    },
     "terminal": [
       "> connect",
       "  no one is online.",
@@ -522,15 +549,11 @@
       ["oldest", "jun 2025"]
     ],
     "posters": {
-      "night": "3:47 AM",
-      "sticky": [
-        "do not",
-        "wake"
-      ]
+      "night": "3:47 AM"
     },
     "lines": {
       "opening": "oh. someone's here.",
-      "about": "it's not like i like him\nor anything.",
+      "about": "found him.",
       "skills": "don't touch my setup.",
       "certificates": "9 certificates.\nnot that i counted.",
       "github": "proof of life. barely.",
@@ -546,7 +569,7 @@
       "github": "GitHub",
       "contact": "Contact"
     },
-    "idCard": "ID card",
+    "idCard": "File 001",
     "labels": {
       "degree": "Course",
       "school": "School",
@@ -558,7 +581,7 @@
     "githubTotal": "contributions in the last year",
     "dayOn": "contribution{s} on",
     "githubLink": "See my GitHub",
-    "contactTitle": "Say something.",
+    "contactTitle": "Contact me.",
     "issued": "Issued by",
     "open": "Check it on",
     "code": "See the code",
@@ -573,6 +596,8 @@
     "on": "Turn it back on",
     "plain": "Plain page",
     "full": "Back to her room",
-    "noWebgl": "Your browser can't show the 3D room, so here is the plain page."
+    "noWebgl": "Your browser can't show the 3D room, so here is the plain page.",
+    "tooSlow": "The 3D room runs slowly on this device, so here is the plain page.",
+    "anyway": "Open the 3D room anyway"
   }
 }

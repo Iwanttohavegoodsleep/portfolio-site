@@ -4,8 +4,8 @@ import days from '../contributions.json'
 import { createStage } from './stage.js'
 import Plain from './Plain.jsx'
 
-const { about, education, skills, certifications, contact, links, room } = content
-// About comes late on purpose: she has to seem cold first, so being caught with the photo is a surprise
+const { about, skills, certifications, contact, links, room } = content
+// About comes late on purpose: first what he can do, then she breaks into his file
 const PARTS = ['opening', 'skills', 'projects', 'certificates', 'github', 'about', 'contact']
 // every project is its own stop; after contact she switches the screen off
 const fileStop = (i) => (i ? `projects-${i}` : 'projects')
@@ -13,6 +13,9 @@ const STOPS = [...PARTS.flatMap((p) => (p === 'projects' ? room.projects.map((_,
 const partOf = (stop) => (stop === 'leave' ? 'contact' : stop.startsWith('projects') ? 'projects' : stop)
 const base = import.meta.env.BASE_URL
 const dayText = ([date, n]) => `${room.dayOn} ${new Date(`${date}T00:00:00Z`).toLocaleDateString('en', { month: 'long', day: 'numeric', timeZone: 'UTC' })}`.replace('{s}', n === 1 ? '' : 's')
+// the code that runs down her screen; the second half repeats the first, so it can go round
+const HALF = Array.from({ length: 40 }, () => Array.from({ length: 20 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join(' ')).join('\n')
+const BITS = `${HALF}\n${HALF}\n`
 const total = days.reduce((n, d) => n + d[1], 0)
 
 export default function Page() {
@@ -39,16 +42,21 @@ export default function Page() {
   const [day, setDay] = useState(null) // the commit square you point at
   const [open, setOpen] = useState(null)
   const [off, setOff] = useState(false)
+  const [inside, setInside] = useState(false) // About: looking out of her screen
   const [pointing, setPointing] = useState(false)
 
   useEffect(() => {
     let gone = false
     history.scrollRestoration = 'manual'
+    const insist = new URLSearchParams(location.search).has('room') // came back from the plain page on purpose
     createStage(canvas.current, { ...content, days }, {
       progress: (p) => !gone && setLoaded(p),
       say: (text) => setLine({ text, id: Math.random() }),
-      part: () => setLine(null),
+      part: () => { setLine(null); setInside(false) },
+      inside: () => { setLine(null); setInside(true) },
       off: setOff,
+      insist,
+      slow: () => !gone && !insist && setFailed('slow'),
     }).then((s) => {
       if (gone) return s.dispose()
       stage.current = s
@@ -56,7 +64,7 @@ export default function Page() {
       s.replay()
     }).catch((e) => {
       console.warn(e)
-      if (!gone) setFailed(true)
+      if (!gone) setFailed(e.slow ? 'slow' : 'none')
     })
     return () => {
       gone = true
@@ -252,7 +260,7 @@ export default function Page() {
 
   const after = STOPS[STOPS.indexOf(stop) + 1] ?? stop
 
-  if (failed) return <Plain note={room.noWebgl} />
+  if (failed) return <Plain note={failed === 'slow' ? room.tooSlow : room.noWebgl} anyway={failed === 'slow'} />
 
   const section = (id, children) => (
     <section id={id} key={id} ref={(el) => { sections.current[id] = el }} className={`part ${id}${part === id ? ' on' : ''}`}>
@@ -261,7 +269,7 @@ export default function Page() {
   )
 
   return (
-    <div className={`site${ready ? ' ready' : ''}${pointing ? ' pointing' : ''}${off ? ' off' : ''}${stop === 'leave' ? ' leaving' : ''}${skill !== null ? ' close-up' : ''}${near ? ' near' : ''}`} onPointerMove={move} onPointerDown={down} onPointerUp={up} onClick={click}>
+    <div className={`site${ready ? ' ready' : ''}${pointing ? ' pointing' : ''}${off ? ' off' : ''}${stop === 'leave' ? ' leaving' : ''}${skill !== null ? ' close-up' : ''}${near ? ' near' : ''}${inside ? ' inside' : ''}`} onPointerMove={move} onPointerDown={down} onPointerUp={up} onClick={click}>
       <canvas ref={canvas} className="stage" aria-hidden="true" />
       {!ready && (
         <div className="boot" role="status">
@@ -347,20 +355,20 @@ export default function Page() {
           <a className="button" href={contact.links.find((l) => l.label === 'GitHub').href}>{room.githubLink}</a>
         </>)}
 
-        {section('about', <div className="panel card">
-          <p className="tag">{room.idCard}</p>
-          <h2>{about.name}</h2>
-          <dl>
-            <div><dt>{room.labels.degree}</dt><dd>{about.degree}, {about.year}</dd></div>
-            <div><dt>{room.labels.school}</dt><dd>{about.school}</dd></div>
-            <div><dt>{room.labels.location}</dt><dd>{about.location}</dd></div>
-            <div><dt>{room.labels.graduation}</dt><dd>{about.graduation}</dd></div>
-            <div><dt>{room.labels.awards}</dt><dd>
-              {education.exams.map((h) => <span key={h.name}>{h.name}, {h.date}</span>)}
-              {education.honors.map((h) => <span key={h.name}>{h.name}, {h.detail}, {h.date}</span>)}
-            </dd></div>
-          </dl>
-        </div>)}
+        {section('about', <>
+          <div className="bits" aria-hidden="true"><pre>{BITS}</pre></div>
+          <div className="glass decoded" key={inside ? 'open' : 'shut'}>
+            <p className="ran" aria-hidden="true">{room.hack.open}</p>
+            <h2>{room.hack.name.map((w, i) => <span key={w}><Decode line={i}>{w}</Decode> </span>)}</h2>
+            <dl>
+              <div><dt>{room.labels.degree}</dt><dd><Decode line={1}>{about.degree}, {about.year}</Decode></dd></div>
+              <div><dt>{room.labels.school}</dt><dd><Decode line={2}>{about.school}</Decode></dd></div>
+              <div><dt>{room.labels.location}</dt><dd><Decode line={3}>{about.location}</Decode></dd></div>
+              <div><dt>{room.labels.graduation}</dt><dd><Decode line={4}>{about.graduation}</Decode></dd></div>
+            </dl>
+            <p className="ran end" aria-hidden="true">&gt; <span className="caret" /></p>
+          </div>
+        </>)}
 
         {section('contact', <div className="panel card">
           <h2>{room.contactTitle}</h2>
@@ -390,6 +398,26 @@ export default function Page() {
       {open !== null && <Certificate key={open} index={open} stage={stage.current} close={() => setOpen(null)} />}
     </div>
   )
+}
+
+// text that arrives as gibberish and turns into words while she breaks in. The real text is always there underneath, for
+// screen readers and so nothing moves
+function Decode({ children, line }) {
+  const text = [children].flat().join('')
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setN(1e9)
+    const t0 = performance.now()
+    const id = setInterval(() => {
+      const open = Math.floor((performance.now() - t0 - 150 - line * 90) / 16)
+      setN(open > 0 ? open : -Math.random()) // a new value each time, so the gibberish keeps changing
+      if (open >= text.length) clearInterval(id)
+    }, 60)
+    return () => clearInterval(id)
+  }, [text, line])
+  if (n >= text.length) return text
+  const noise = [...text.slice(Math.max(0, Math.floor(n)))].map((c) => c === ' ' ? ' ' : '#%$01/<>x7=+?'[Math.floor(Math.random() * 13)]).join('')
+  return <span className="code"><span className="real">{text}</span><span className="junk" aria-hidden="true">{text.slice(0, Math.max(0, Math.floor(n)))}<i>{noise}</i></span></span>
 }
 
 // what she says, next to her head wherever there is room for it

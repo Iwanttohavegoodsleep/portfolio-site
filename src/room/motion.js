@@ -29,8 +29,6 @@ const FEEL = (k) => {
 const MOCAP = { hips: 0.8, spine: 1, chest: 1, upperChest: 1, neck: 0.8, head: 0.75, leftShoulder: 0.7, rightShoulder: 0.7,
   leftUpperArm: 0.5, rightUpperArm: 0.5, leftLowerArm: 0.4, rightLowerArm: 0.4 }
 
-const GRIP = { knuckle: [0.115, -0.085, -0.01], dir: [0.12, 0.3, 0.9], index: [0, 1, 0] }
-
 const noise = (t, a) => (Math.sin(t * 1.1 + a) + Math.sin(t * 1.93 + a * 2.3) * 0.6 + Math.sin(t * 3.1 + a * 0.7) * 0.25) / 1.85
 
 export async function loadMocap(base) {
@@ -108,7 +106,6 @@ export class Motion {
     this.nextBlink = 2
     this.blinkAt = -9
     this.goalQueue = []
-    this.card = new THREE.Matrix4() // the photo, in the room
     this.typing = 0
     this.deep = 0
     this.deep1 = 0
@@ -216,41 +213,7 @@ export class Motion {
       }
     }
     this.girl.rigs.body.meshes.forEach((m) => { if (/Shoes/.test(m.material.name)) m.visible = !act.soles })
-    if (act.photo) for (const sd of ['left', 'right']) this.pins.push(this.grip(sd))
     for (const [sd, rel] of act.hands ?? []) pin(sd, 'arm', rel === 'room' ? null : rel)
-  }
-
-  // how a hand holds the photo: from the side, fingers over the front edge, thumb behind.
-  // Measured on the photo itself (x to her left, y up, z out of the picture), so the hands can't drift off it.
-  grip(sd) {
-    const s = sd === 'left' ? 1 : -1
-    const b = this.body
-    const local = (k) => b[k].position.clone()
-    const basis = (f, up) => {
-      const y = f.clone().normalize()
-      const z = y.clone().cross(up).normalize()
-      return new THREE.Matrix4().makeBasis(z.clone().cross(y).negate(), y, z)
-    }
-    const knuckle = local(`${sd}MiddleProximal`)
-    const across = local(`${sd}IndexProximal`).sub(local(`${sd}LittleProximal`))
-    const dir = new V(-s * GRIP.dir[0], GRIP.dir[1], GRIP.dir[2]).normalize()
-    const index = new V(s * GRIP.index[0], GRIP.index[1], GRIP.index[2])
-    const m = basis(dir, index).multiply(basis(knuckle, across).invert())
-    const q = new Q().setFromRotationMatrix(m)
-    const p = new V(s * GRIP.knuckle[0], GRIP.knuckle[1], GRIP.knuckle[2]).sub(knuckle.clone().applyQuaternion(q))
-    return { chain: ['UpperArm', 'LowerArm', 'Hand'].map((n) => b[sd + n]), p, q, card: true, hand: true, sd }
-  }
-
-  // the photo hangs in front of her chest; `card` and `cardTurn` in a pose say where
-  placeCard() {
-    const c = this.x.card
-    if (!c || !this.act.photo) return
-    const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...this.x.cardTurn, 'YXZ')).setPosition(...c)
-    const at = new V().setFromMatrixPosition(this.body.chest.matrixWorld)
-    // follows her chest's place, but only half of its turning, as arms soften it
-    const back = this.girl.rigs.body.scene.quaternion.clone().invert() // her model is built facing away
-    const turn = this.girl.root.getWorldQuaternion(new Q()).slerp(this.body.chest.getWorldQuaternion(new Q()).multiply(back), 0.5)
-    this.card.compose(at, turn, new V(1, 1, 1)).multiply(m)
   }
 
   update(dt, pointer, calm) {
@@ -348,7 +311,6 @@ export class Motion {
     this.girl.rigs.body.scene.updateMatrixWorld(true)
 
     // 4. contact
-    this.placeCard()
     this.reached += ((this.goal.reach ?? 0) - this.reached) * Math.min(1, dt * 7)
     for (const pin of this.pins) this.hold(pin, t)
 
@@ -379,6 +341,7 @@ export class Motion {
   }
 
   tap(t, i) { // bursts of keys with pauses to think
+    if (this.act.fast) return 0.5 * Math.max(0, Math.sin(t * (21 + (i % 4) * 3.1) + i * 2.1)) ** 2 // no time to think
     const burst = Math.sin(t * 1.3) + Math.sin(t * 0.47 + 1) > -0.35
     return burst ? 0.4 * Math.max(0, Math.sin(t * (15 + (i % 4) * 2.3) + i * 2.1)) ** 2 : 0
   }
@@ -388,11 +351,7 @@ export class Motion {
     const [U, M, E] = pin.chain
     const target = pin.p.clone()
     const turn = pin.q.clone()
-    if (pin.card) {
-      const q = new Q().setFromRotationMatrix(this.card)
-      target.applyMatrix4(this.card)
-      turn.premultiply(q)
-    } else if (pin.base) {
+    if (pin.base) {
       pin.base.updateWorldMatrix(true, false)
       const p = new V()
       const q = new Q()
@@ -401,9 +360,15 @@ export class Motion {
       turn.premultiply(q)
     } else if (pin.hand && this.act.beats[0].typing) { // hands wander over the keys
       const s = pin.sd === 'left' ? 0 : 3
-      target.x += this.typing * 0.014 * noise(t * 1.7, s)
-      target.y += this.typing * 0.004 * noise(t * 4.3, s + 1)
-      target.z += this.typing * 0.007 * noise(t * 1.4, s + 2)
+      const quick = this.act.fast ? 2.2 : 1
+      target.x += this.typing * 0.014 * quick * noise(t * 1.7 * quick, s)
+      target.y += this.typing * 0.004 * quick * noise(t * 4.3 * quick, s + 1)
+      target.z += this.typing * 0.007 * quick * noise(t * 1.4 * quick, s + 2)
+      if (this.act.enter && s) { // the last key: her hand goes up and comes down on Enter
+        const d = this.clock - this.act.enter
+        target.y += 0.09 * Math.max(0, 1 - Math.abs(d + 0.14) / 0.14)
+        target.x += 0.05 * Math.max(0, 1 - Math.abs(d) / 0.35)
+      }
     }
     const reach = this.reachAt && pin.hand && pin.sd === 'right' ? this.reached : 0
     if (reach) target.lerp(this.reachAt, reach)

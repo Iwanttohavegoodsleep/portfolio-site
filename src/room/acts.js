@@ -1,3 +1,6 @@
+import { FOUND } from './hack.js'
+import { PACE } from './motion.js'
+
 // What she does in each part of the page. `beats` is the scripted opening, `idle` is what she picks from afterwards.
 // When she looks at you: chin down, eyes up, lids half shut (blink about 0.2). Lower than that and she looks awake.
 // Angles are in radians: head [x up, y to her left, z tilt]. She never smiles.
@@ -5,19 +8,6 @@ export function makeActs(P, copy) {
   const eyes = (up, side = 0) => ({ leftEye: [up, side, 0], rightEye: [up, side, 0] })
   const mix = (pose, extra) => ({ ...P[pose], ...extra })
   const say = copy.lines
-  // hands come from the sides and the fingers bend round the edge, tips on the front, thumb flat behind
-  // (angles solved against the photo itself, see GRIP in motion.js)
-  const holding = {}
-  for (const [sd, s] of [['left', 1], ['right', -1]]) {
-    ;['Index', 'Middle', 'Ring', 'Little'].forEach((f, i) => {
-      holding[`${sd}${f}Proximal`] = [0, -s * 0.18, s * [-0.14, -0.17, -0.08, -0.12][i]]
-      holding[`${sd}${f}Intermediate`] = [0, 0, s * [1.02, 1.3, 1.42, 1.4][i]]
-      holding[`${sd}${f}Distal`] = [0, 0, s * 0.72]
-    })
-    holding[`${sd}ThumbMetacarpal`] = [0.16, s * 0.58, -s * 0.14]
-    holding[`${sd}ThumbProximal`] = [-0.5, s * 0.1, s * 0.42]
-    holding[`${sd}ThumbDistal`] = [-0.1, -s * 0.6, s * 0.4]
-  }
   // relaxed hands: fingers together and softly bent, thumb along the hand
   const soft = {}
   for (const [sd, s] of [['left', 1], ['right', -1]]) {
@@ -35,13 +25,11 @@ export function makeActs(P, copy) {
   for (const f of ['Middle', 'Ring', 'Little']) Object.assign(pointing, {
     [`right${f}Proximal`]: [0, 0, -1.25], [`right${f}Intermediate`]: [0, 0, -1.5], [`right${f}Distal`]: [0, 0, -0.8],
   })
+  const lean = { spine: [-0.27, 0, 0.01], chest: [-0.25, 0, 0] } // close to her screen
+  const near = { spine: [-0.32, 0, 0.01], chest: [-0.3, 0, 0] } // bent over the keys
   const crouch = { ...P.crouch, ...soft }
   const bed = { ...P.bed, ...soft }
   P = { ...P, crouch, bed }
-  // photo held low and tipped up, so she can look at it / held up against her chest, facing you
-  const gaze = (extra) => ({ ...P.hold, ...holding, card: [0, 0.055, 0.235], cardTurn: [-0.6, 0, 0.03], ...extra })
-  const clutch = (extra) => ({ ...P.hide, ...holding, card: [0, 0.11, 0.175], cardTurn: [-0.06, 0, -0.04], ...extra })
-
   return {
     opening: {
       at: [0.55, -0.15], yaw: -0.12, mocap: 'sitting-idle', mocapAmount: 0.9,
@@ -59,22 +47,31 @@ export function makeActs(P, copy) {
       ],
     },
 
-    // caught staring at the photo: looks at it, notices you, clutches it to her chest, denies everything
+    // breaks into his file (hack.js draws it); then you see her from inside the screen
     about: {
-      at: [0.36, 0.62], yaw: -0.1, mocap: 'bashful', mocapAmount: 0.42, mocapSpeed: 0.8, photo: true,
+      at: [-0.4, -0.66], seat: 0.5, yaw: Math.PI - 0.1, mocap: 'sitting-idle', mocapAmount: 0.45,
+      hands: [['left', 'room'], ['right', 'room']],
+      fast: true, enter: FOUND / PACE, // types without a break, then hits Enter
+      beats: [ // her eyes jump from screen to screen
+        { at: 0, pose: P.type, face: { blink: 0.08, sad: 0.1 }, typing: true }, // upright first: this pose puts her hands on the keys, and they stay there
+        { at: 0.03, pose: mix('type', { ...near, head: [0.2, -0.1, 0.02], neck: [0.02, -0.06, 0] }), face: { blink: 0.08, sad: 0.1 }, typing: true },
+        { at: 0.25, pose: mix('type', { ...near, head: [0.3, 0.3, 0.02], neck: [0.05, 0.12, 0] }), face: { blink: 0.06, sad: 0.1 }, typing: true, slow: 0.45 },
+        { at: 0.65, pose: mix('type', { ...near, head: [0.1, -0.5, 0.03], neck: [0, -0.2, 0] }), face: { blink: 0.06, sad: 0.1 }, typing: true, slow: 0.45 },
+        { at: (FOUND + 0.05) / PACE, pose: mix('type', { spine: [-0.14, 0, 0.01], chest: [-0.14, 0, 0], head: [0.2, -0.3, 0.06], neck: [0.02, -0.14, 0] }), face: { blink: 0.14, sad: 0.1 }, slow: 0.7 },
+      ],
+    },
+    // reads his file off the glass, and now and then sees you behind it
+    inside: {
+      at: [-0.3, -0.26], seat: 0.5, yaw: Math.PI - 0.1, mocap: 'sitting-idle', mocapAmount: 0.3,
+      hands: [['left', 'room'], ['right', 'room']],
       beats: [
-        { at: 0, pose: gaze({ neck: [-0.2, 0.02, 0.04], head: [-0.26, 0.03, 0.14], ...eyes(-0.14) }), face: { blink: 0.3, sad: 0.25, blush: 0.45 }, photo: 0 },
-        { at: 0.75, pose: gaze({ neck: [-0.2, 0, 0.04], head: [-0.24, 0, 0.14], ...eyes(0.17) }), face: { blink: 0, sad: 0.1, blush: 0.7 } },
-        { at: 1.1, pose: clutch({ neck: [0.03, 0.02, 0.02], head: [0.04, 0.02, 0.04], ...eyes(0.08) }), face: { blink: 0, sad: 0.1, blush: 1 }, look: 0.4, slow: 0.72, say: say.about },
-        { at: 2, pose: clutch({ neck: [-0.02, 0.15, 0.02], head: [0, 0.32, -0.05], ...eyes(0.03, 0.24) }), face: { blink: 0.2, sad: 0.4, blush: 1 } },
-        { at: 3.9, pose: clutch({ neck: [-0.02, 0.14, 0.02], head: [-0.02, 0.27, -0.03], ...eyes(0.07, -0.26) }), face: { blink: 0.18, sad: 0.4, blush: 1 }, photo: 1 },
-        { at: 5.2, pose: clutch({ neck: [-0.06, 0.04, 0.02], head: [-0.06, 0.05, 0.1], ...eyes(0.14) }), face: { blink: 0.18, sad: 0.45, blush: 1 }, look: 0.8 },
+        { at: 0, pose: mix('type', { ...lean, head: [0.42, 0.04, 0.05], neck: [0.22, 0, 0], ...eyes(-0.1, -0.1) }), face: { blink: 0.16, sad: 0.25 }, typing: true },
+        { at: 0.9, pose: mix('type', { ...lean, head: [0.4, 0.05, 0.07], neck: [0.22, 0.02, 0.01], ...eyes(0.02) }), face: { blink: 0.14, sad: 0.28 }, look: 1, say: say.about },
       ],
       idle: [
-        { pose: gaze({ neck: [-0.2, 0.02, 0.04], head: [-0.26, 0.03, 0.18], ...eyes(-0.14) }), face: { blink: 0.34, sad: 0.3, blush: 0.6 }, photo: 0, hold: 4, slow: 1.4, sigh: true },
-        { pose: clutch({ neck: [-0.05, 0.04, 0.02], head: [-0.05, 0.04, 0.09], ...eyes(0.14) }), face: { blink: 0.18, sad: 0.4, blush: 1 }, look: 1, hold: 3 },
-        { pose: clutch({ neck: [-0.1, 0.14, 0.02], head: [-0.1, 0.3, -0.03], ...eyes(0, 0.18) }), face: { blink: 0.25, sad: 0.4, blush: 0.9 }, photo: 1, hold: 2.6 },
-        { pose: clutch({ neck: [-0.12, 0.02, 0.03], head: [-0.14, 0.02, 0.13], ...eyes(-0.08) }), face: { blink: 0.5, sad: 0.4, blush: 1 }, photo: 2, hold: 3 },
+        { pose: mix('type', { ...lean, head: [0.4, -0.14, 0.03], neck: [0.2, -0.06, 0], ...eyes(-0.04, -0.2) }), face: { blink: 0.18, sad: 0.2 }, typing: true, hold: 3.2 },
+        { pose: mix('type', { ...lean, head: [0.36, -0.1, 0.07], neck: [0.2, -0.05, 0.02], ...eyes(-0.16, -0.18) }), face: { blink: 0.24, sad: 0.25 }, typing: true, hold: 2.6 },
+        { pose: mix('type', { ...lean, head: [0.42, 0.06, 0.1], neck: [0.22, 0.02, 0.02], ...eyes(0.02) }), face: { blink: 0.18, sad: 0.3 }, look: 1, hold: 3.2, slow: 1.2 },
       ],
     },
 

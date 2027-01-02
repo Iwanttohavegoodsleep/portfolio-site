@@ -1,11 +1,11 @@
 // Everything on one simple page: no 3D, quick to read and print.
 import content from '../content.json'
 
-export default function Plain({ note }) {
+export default function Plain({ note, anyway }) {
   const { about, education, skills, certifications, contact, links, room } = content
   return (
     <main className="plain">
-      {note && <p className="plain-note">{note}</p>}
+      {note && <p className="plain-note">{note}{anyway && <> <a href="?room">{room.anyway}</a></>}</p>}
       <header>
         <h1>{about.name}</h1>
         <p>{about.degree}, {about.year}. {about.school}, {about.location}.</p>

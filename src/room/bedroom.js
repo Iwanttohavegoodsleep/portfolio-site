@@ -2,6 +2,7 @@
 // Everything solid in a set is merged into two meshes (surfaces and ink lines); only things that change stay separate.
 import * as THREE from 'three'
 import { signal, setSignalTime, WAVES, STATIC, RINGS, HEART, THREAD } from './signals.js'
+import { makeHack } from './hack.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
@@ -153,7 +154,7 @@ const film = (c, i, im, big) => drawing(big ? 960 : 704, big ? 654 : 492, (x, w,
   x.fillText(name, 2, H - 14)
 })
 
-export function buildBedroom({ skills, certificates, projects, days, posters, sleepy, terminal: typed, facts }) {
+export function buildBedroom({ skills, certificates, projects, days, posters, terminal: typed, hack: hackCopy, facts }) {
   const room = new THREE.Group()
   const sets = {}
   let set
@@ -215,6 +216,8 @@ export function buildBedroom({ skills, certificates, projects, days, posters, sl
     add(lamp, '#c9a8ff', x + w * 0.38, y + h * 0.07, z + 0.206, 0, 0, 0, false)
     return s
   })
+
+  const hack = makeHack(hackCopy, { MONO, HEAD_FONT })
 
   // keyboard, cans, noodle cups, books
   add(box(0.46, 0.022, 0.15, 0.008), '#575069', -0.36, 0.657, -1.06)
@@ -329,24 +332,6 @@ export function buildBedroom({ skills, certificates, projects, days, posters, sl
   picture(view, 0.94, 0.78, 1.62, 1.66, -1.692, 0, 0, false, '#b9b0cc')
   add(block(0.022, 0.78, 0.02), '#0d0a14', 1.62, 1.66, -1.685)
   add(block(0.94, 0.018, 0.02), '#0d0a14', 1.62, 1.66, -1.685)
-
-  // the secret: a sleepy photo with a sticky note. Hidden until About, so it doesn't spoil the joke
-  const secret = []
-  if (sleepy) {
-    secret.push(picture(drawing(300, 372, (x, w, h) => {
-      x.fillStyle = '#f4effb'
-      x.fillRect(0, 0, w, h)
-      cover(x, sleepy, 14, 14, 272, 320)
-    }), 0.17, 0.21, -1.18, 1.12, -1.712, 0, 0.09, false, '#a894d6'))
-    secret.push(picture(drawing(200, 200, (x, w, h) => {
-      x.fillStyle = '#b48cff'
-      x.fillRect(0, 0, w, h)
-      x.fillStyle = '#1b1628'
-      x.font = `bold 40px ${MONO}`
-      x.textAlign = 'center'
-      posters.sticky.forEach((l, i) => x.fillText(l, 100, 90 + i * 50))
-    }), 0.085, 0.085, -1.27, 1.03, -1.709, 0, -0.12, false, '#a894d6'))
-  }
 
   // a soft glow around everything that shines; `flat` is the way the wall faces
   const haloMap = drawing(64, 64, (x) => {
@@ -651,14 +636,14 @@ export function buildBedroom({ skills, certificates, projects, days, posters, sl
 
   const tint = new THREE.Color()
   return {
-    room, screens, papers, lamps, secret, tv,
+    room, screens, papers, lamps, tv, hack,
     // put out the things of this part, put away the rest
     show(part) {
       for (const [name, { group }] of Object.entries(sets)) group.visible = name === 'core' || SETS[part].includes(name)
-      screens.forEach((s) => { if (s.userData.idle) s.material = part === 'skills' ? s.userData.text : s.userData.idle })
+      screens.forEach((s, i) => { if (s.userData.idle) s.material = part === 'skills' ? s.userData.text : part === 'about' ? hack.mats[i] : s.userData.idle })
     },
     textures() { // everything that is drawn later, so it can be sent to the graphics card while loading
-      const all = new Set(screens.map((s) => s.userData.text?.map).filter(Boolean))
+      const all = new Set([...hack.maps, ...screens.map((s) => s.userData.text?.map).filter(Boolean)])
       room.traverse((o) => o.material?.map && all.add(o.material.map))
       return all
     },

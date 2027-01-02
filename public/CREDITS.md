@@ -15,13 +15,10 @@ Made for this site from VRoid sample models by **VRoid / pixiv Inc.**, reshaped,
 Furniture, posters, screens and the wall of commits are drawn in code for this site (`src/room/bedroom.js`).
 
 ## Project pictures
-`projects/*.webp`: screenshots of Zelox (its public front page), Payledge and Manga Shelf. The wallpaper photos in the Manga Shelf pictures are credited in that project's `wwwroot/walls/walls.json`.
+`projects/*.webp`: screenshots of Zelox, Payledge and Manga Shelf from their GitHub pages, with sample data. The manga covers and pages in the Manga Shelf pictures belong to their authors and publishers. The wallpaper photos in the Manga Shelf pictures are credited in that project's `wwwroot/walls/walls.json`.
 
 ## Fonts of the room
 **Archivo**, **Archivo Black** and **JetBrains Mono**, from Google Fonts, SIL Open Font License 1.1.
-
-## Photos
-`me/`: the site owner's own photos. Not free to reuse.
 
 # The first site
 
